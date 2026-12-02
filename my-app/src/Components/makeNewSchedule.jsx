@@ -38,8 +38,7 @@ const steps = [
     }
 ]
 
-export function MakeNewSchedule({ onBack, workoutDays }) {
-    const [schedule, setSchedule] = useState([]);
+export function MakeNewSchedule({ onBack, schedule, setSchedule }) {
     const [step, setStep] = useState(0);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);

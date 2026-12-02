@@ -133,6 +133,31 @@ textarea {
   border-radius: 12px;
 }
 
+.schedule-today-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #8daee0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.schedule-today-focus {
+  display: block;
+  color: #f2f5fb;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.schedule-today-description {
+  color: #9ba4b3;
+}
+
+.schedule-card .schedule-card-action {
+  width: 100%;
+}
+
 .make-schedule-page {
   display: grid;
   min-height: 100vh;

@@ -237,6 +237,7 @@ function App() {
   const [activeNavItem, setActiveNavItem] = useState("Home");
   const [initWeight, setInitWeight] = useState("");
   const [openWeightForm, setOpenWeightForm] = useState(false);
+  const [schedule, setSchedule] = useState([]);
   const [bmi, setBmi] = useState(null);
 
   const handleAccountDeleted = () => {
@@ -362,9 +363,13 @@ function App() {
           setInquiryData(savedInquiry);
           setIsRegistering(Object.keys(savedInquiry).length > 0);
           setWorkoutLog(Array.isArray(saved.workoutLog) ? saved.workoutLog : []);
+          setSchedule(
+            Array.isArray(saved.schedule) ? saved.schedule : []
+          )
         } else {
           setIsRegistering(false);
           setWorkoutLog([]);
+          setSchedule([]);
         }
 
         setWorkoutsLoadedForUser(user.uid);
@@ -373,6 +378,7 @@ function App() {
         console.error("Error fetching user data:", error);
         setIsRegistering(false);
         setWorkoutLog([]);
+        setSchedule([]);
         setWorkoutsLoadedForUser(user.uid);
       }
     };
@@ -574,7 +580,7 @@ function App() {
   return (
     <>
       {showMakeSchedule ? (
-        <MakeNewSchedule onBack={() => setShowMakeSchedule(false)} />
+        <MakeNewSchedule schedule={schedule} setSchedule={setSchedule} onBack={() => setShowMakeSchedule(false)} />
       ) : showProfile ? (
         <DataStats inquiryData={inquiryData} setInquiryData={setInquiryData} onBack={() => { setShowProfile(false); setActiveNavItem("Home"); }} />
       ) : showSettings ? (
@@ -720,7 +726,7 @@ function App() {
                     </div>
                   )}
                 </section>
-                <ScheduleCard onMakeSchedule={() => setShowMakeSchedule(true)} />
+                <ScheduleCard  schedule={schedule} onMakeSchedule={() => setShowMakeSchedule(true)} />
 
                 {/* Weekly Volume Card */}
                 <section className="card-workout dashboard-card rounded-5 p-4">
