@@ -94,8 +94,20 @@ function Streak({ workoutLog = [] }) {
   const streak = calculateStreak(workoutLog);
 
   return (
-    <div className="streak-container">
-      <p >Current Streak: {streak}</p>
+    <div
+      className={`streak-container ${streak > 0 ? 'is-active' : ''}`}
+      aria-label={`Current workout streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}
+    >
+      <span className="streak-icon" aria-hidden="true">
+        <Icon name="flame" size={19} />
+      </span>
+      <span className="streak-copy">
+        <span className="streak-label">Current streak</span>
+        <strong className="streak-value">
+          {streak}
+          <span className="streak-unit"> {streak === 1 ? 'day' : 'days'}</span>
+        </strong>
+      </span>
     </div>
   );
 }

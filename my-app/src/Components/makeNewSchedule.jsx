@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Button from './btn';
+import ProgressBar from './progressBar';
 import { auth, db } from "../firebase.js";
 import { doc, setDoc } from "firebase/firestore";
 
@@ -142,6 +143,11 @@ export function MakeNewSchedule({ onBack, schedule, setSchedule }) {
                 <section className=" col-sm-12 col-md-8 col-lg-8 make-schedule dashboard-card rounded-5  p-4">
                     <div className="make-schedule-content">
                         <h1>Create Schedule</h1>
+                        <ProgressBar
+                            text={`Step ${step + 1} of ${steps.length}`}
+                            value={((step + 1) / steps.length) * 100}
+                            bg="#2564b7"
+                        />
                         <div>
                             {step === 0 && (
                                 <>
