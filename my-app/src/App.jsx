@@ -53,7 +53,7 @@ const TYPE_COLORS = {
   Custom: { bg: 'rgba(148,163,184,.15)', color: '#94a3b8' },
 };
 
-const calculateStreak = (workoutLog = []) => {
+const calculateStreak = (workoutLog = [], schedule = []) => {
   // Create a Set containing each date that has at least one completed workout.
   // A Set automatically removes duplicate dates when multiple workouts happen on the same day.
   const completedDates = new Set(
@@ -64,25 +64,62 @@ const calculateStreak = (workoutLog = []) => {
       .filter(Boolean)
   );
 
+  // Use the saved weekly schedule to decide which weekdays should count.
+  // If no schedule exists yet, preserve the original daily-streak behavior.
+  const validWeekdayIds = new Set([
+    'monday', 'tuesday', 'wednesday', 'thursday',
+    'friday', 'saturday', 'sunday'
+  ]);
+  const scheduledDayIds = new Set(
+    schedule
+      .map((day) => day.id)
+      .filter((dayId) => validWeekdayIds.has(dayId))
+  );
+  const hasSchedule = scheduledDayIds.size > 0;
+  const isScheduledWorkoutDay = (date) => {
+    if (!hasSchedule) return true;
+
+    const weekdayId = date
+      .toLocaleDateString('en-US', { weekday: 'long' })
+      .toLowerCase();
+
+    return scheduledDayIds.has(weekdayId);
+  };
+
   // Start by checking today's local date.
   const currentDate = new Date();
 
-  // If the user has not worked out today yet, begin checking from yesterday.
-  // This keeps an existing streak active throughout the current day.
-  if (!completedDates.has(toLocalDateStr(currentDate))) {
-    // Move the date back by one calendar day.
+  // Move past rest days until reaching the latest scheduled workout day.
+  while (!isScheduledWorkoutDay(currentDate)) {
     currentDate.setDate(currentDate.getDate() - 1);
+  }
+
+  // A workout scheduled for today remains pending until today has passed.
+  // Start from the previous day so an active streak is not broken early.
+  if (!completedDates.has(toLocalDateStr(currentDate))) {
+    const scheduledDateIsToday =
+      toLocalDateStr(currentDate) === toLocalDateStr(new Date());
+
+    if (scheduledDateIsToday) {
+      currentDate.setDate(currentDate.getDate() - 1);
+    }
   }
 
   // Store the number of consecutive workout days found.
   let streak = 0;
 
-  // Continue while the date being checked has a completed workout.
-  while (completedDates.has(toLocalDateStr(currentDate))) {
-    // Count the completed day as part of the streak.
-    streak += 1;
+  // Count completed scheduled workouts and ignore rest days between them.
+  while (true) {
+    if (!isScheduledWorkoutDay(currentDate)) {
+      currentDate.setDate(currentDate.getDate() - 1);
+      continue;
+    }
 
-    // Move backward one day so the previous date can be checked next.
+    if (!completedDates.has(toLocalDateStr(currentDate))) {
+      break;
+    }
+
+    streak += 1;
     currentDate.setDate(currentDate.getDate() - 1);
   }
 
@@ -90,8 +127,8 @@ const calculateStreak = (workoutLog = []) => {
   return streak;
 };
 
-function Streak({ workoutLog = [] }) {
-  const streak = calculateStreak(workoutLog);
+function Streak({ workoutLog = [], schedule = [] }) {
+  const streak = calculateStreak(workoutLog, schedule);
 
   return (
     <div
@@ -665,7 +702,7 @@ function App() {
                     <span className="text-secondary filter-date" style={{ fontSize: 12 }}>
                       {formatDisplayDate(selectedDate)}
                     </span>
-                    <Streak workoutLog={workoutLog} />
+                    <Streak workoutLog={workoutLog} schedule={schedule} />
                   </div>
               </section>
 

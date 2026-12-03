@@ -29,6 +29,8 @@ const steps = [
             { id: "pull", name: "Pull (Back, Biceps)" },
             { id: "legs", name: "Legs/lower (Quads, Hamstrings, Glutes, Calves)" },
             { id: "fullBody", name: "Full Body (Chest, Back, Shoulders, Arms, Legs)" },
+            { id: "core", name: "Core (Abs, Obliques, Lower Back)" },
+            { id: "cardio", name: "Cardio (Running, Cycling, Swimming, HIIT)" }
         ]
     },
     {
