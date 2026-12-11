@@ -53,3 +53,42 @@ export async function scheduleWorkoutReminders(schedule, hour = 18, minute = 0) 
         return false;
     }
 }
+export async function disableNotifications() {
+    try {
+        await LocalNotifications.cancelAll();
+        return true;
+    } catch (error) {
+        console.error("Failed to disable notifications:", error);
+        return false;
+    }
+}
+
+export async function requestNotificationPermission() {
+    try {
+        let permission = await LocalNotifications.checkPermissions();
+
+        if (permission.display !== "granted") {
+            permission = await LocalNotifications.requestPermissions();
+        }
+
+        return permission.display === "granted";
+    } catch (error) {
+        console.error("Failed to request notification permission:", error);
+        return false;
+    }
+}
+export async function testNotification() {
+    const granted = await requestNotificationPermission();
+    if (!granted) return false;
+
+    await LocalNotifications.schedule({
+        notifications: [
+            {
+                id: 9999,
+                title: "Test Notification",
+                body: "This is a test notification to verify that notifications are working.",
+            },
+        ],
+    });
+    return true;
+}

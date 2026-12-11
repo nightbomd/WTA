@@ -13,6 +13,12 @@ import { auth, db } from "./firebase.js";
 import { deleteField, doc, getDoc, setDoc } from "firebase/firestore";
 import { ScheduleCard } from './Components/createSchedule.jsx'  
 import { MakeNewSchedule } from './Components/makeNewSchedule.jsx'
+import {
+  disableNotifications,
+  requestNotificationPermission,
+  scheduleWorkoutReminders,
+  testNotification
+} from "./notifications"
 
 // --- Helpers ---
 // Returns YYYY-MM-DD in LOCAL time (not UTC)
@@ -290,6 +296,54 @@ function App() {
   const [openWeightForm, setOpenWeightForm] = useState(false);
   const [schedule, setSchedule] = useState([]);
   const [bmi, setBmi] = useState(null);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(
+    () => localStorage.getItem("notificationsEnabled") !== "false"
+  );
+  const [notificationTime, setNotificationTime] = useState(
+    () => localStorage.getItem("notificationTime") || "18:00"
+  );
+
+  const getNotificationTimeParts = (time) => {
+    const [hour, minute] = String(time || "18:00").split(":").map(Number);
+
+    if (
+      !Number.isInteger(hour) ||
+      !Number.isInteger(minute) ||
+      hour < 0 ||
+      hour > 23 ||
+      minute < 0 ||
+      minute > 59
+    ) {
+      return [18, 0];
+    }
+
+    return [hour, minute];
+  };
+
+  const handleNotificationToggle = async (enabled) => {
+    setNotificationsEnabled(enabled);
+    localStorage.setItem("notificationsEnabled", String(enabled));
+
+    if (!enabled) {
+      await disableNotifications();
+      return;
+    }
+
+    if (schedule.length === 0) return;
+
+    const [hour, minute] = getNotificationTimeParts(notificationTime);
+    await scheduleWorkoutReminders(schedule, hour, minute);
+  };
+
+  const handleNotificationTimeChange = async (time) => {
+    setNotificationTime(time);
+    localStorage.setItem("notificationTime", time);
+
+    if (!notificationsEnabled || schedule.length === 0) return;
+
+    const [hour, minute] = getNotificationTimeParts(time);
+    await scheduleWorkoutReminders(schedule, hour, minute);
+  };
 
   const handleAccountDeleted = () => {
     setUser(null);
@@ -460,6 +514,13 @@ function App() {
 
     saveWorkoutLog();
   }, [workoutLog, user, isGuestMode, workoutsLoadedForUser]);
+  
+  const handleTestNotification = async () => {
+    const sent = await testNotification();
+    if (!sent) {
+      alert("Failed to send test notification. Please check your notification settings.");
+    }
+  };
 
   const clearWorkoutDraft = async () => {
     if (!user) return;
@@ -603,6 +664,10 @@ function App() {
     return unsubscribe;
   }, []);
 
+  useEffect(() => {
+    void requestNotificationPermission();
+  }, []);
+
 
   // Workouts for the selected date
   const workoutsOnDate = workoutLog.filter(w => w.date === selectedDate);
@@ -642,11 +707,26 @@ function App() {
   return (
     <>
       {showMakeSchedule ? (
-        <MakeNewSchedule schedule={schedule} setSchedule={setSchedule} onBack={() => setShowMakeSchedule(false)} />
+        <MakeNewSchedule
+          schedule={schedule}
+          setSchedule={setSchedule}
+          onBack={() => setShowMakeSchedule(false)}
+          notificationsEnabled={notificationsEnabled}
+          notificationTime={notificationTime}
+        />
       ) : showProfile ? (
         <DataStats inquiryData={inquiryData} setInquiryData={setInquiryData} onBack={() => { setShowProfile(false); setActiveNavItem("Home"); }} />
       ) : showSettings ? (
-        <Settings onBack={() => { setShowSettings(false); setActiveNavItem("Home"); }} onSignOut={handleSignOut} user={user} onAccountDeleted={handleAccountDeleted} />
+        <Settings
+          onBack={() => { setShowSettings(false); setActiveNavItem("Home"); }}
+          onSignOut={handleSignOut}
+          user={user}
+          onAccountDeleted={handleAccountDeleted}
+          notificationsEnabled={notificationsEnabled}
+          notificationTime={notificationTime}
+          onNotificationToggle={handleNotificationToggle}
+          onNotificationTimeChange={handleNotificationTimeChange}
+        />
       ) : (
         <div ref={dashboardTopRef} style={{ background: 'var(--bg-color)' }} className="container-fluid app-shell">
 

@@ -42,7 +42,13 @@ const steps = [
     }
 ]
 
-export function MakeNewSchedule({ onBack, schedule, setSchedule }) {
+export function MakeNewSchedule({
+    onBack,
+    schedule,
+    setSchedule,
+    notificationsEnabled = true,
+    notificationTime = "18:00",
+}) {
     const [step, setStep] = useState(0);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -96,9 +102,12 @@ export function MakeNewSchedule({ onBack, schedule, setSchedule }) {
                 { merge: true }
             );
 
-            // Register the saved workout days as recurring device reminders.
-            // The schedule is still saved even if the user denies permission.
-            await scheduleWorkoutReminders(schedule);
+            // Register the saved workout days as recurring device reminders
+            // only when reminders are enabled in Settings.
+            if (notificationsEnabled) {
+                const [hour, minute] = notificationTime.split(":").map(Number);
+                await scheduleWorkoutReminders(schedule, hour, minute);
+            }
 
             setSaved(true);
         } catch (error) {

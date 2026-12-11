@@ -1167,6 +1167,67 @@ option {
   min-width: 132px;
 }
 
+.settings-notification-controls {
+  display: grid;
+  grid-template-columns: auto 126px;
+  align-items: center;
+  gap: 10px 12px;
+  flex-shrink: 0;
+  color: #d8deea;
+  font-size: 0.84rem;
+}
+
+.settings-notification-controls label:first-child {
+  color: #8995a8;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.settings-notification-controls input[type="time"] {
+  width: 126px;
+  padding: 8px 10px;
+  color: #f5f7fb;
+  background: #161616;
+  border: 1px solid #3a4c68;
+  border-radius: 8px;
+  font: inherit;
+  color-scheme: dark;
+}
+
+.settings-notification-controls input[type="time"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-color: var(--color-blue);
+}
+
+.settings-notification-controls input[type="time"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.settings-notification-controls label:last-child {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  color: #b8c2d2;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.settings-notification-controls input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-blue);
+  cursor: pointer;
+}
+
+.settings-notification-controls input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .create-workout-screen button:focus-visible,
 .create-workout-screen input:focus-visible,
 .create-workout-screen select:focus-visible {
@@ -1297,6 +1358,15 @@ option {
   }
 
   .settings-action {
+    width: 100%;
+  }
+
+  .settings-notification-controls {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 126px);
+  }
+
+  .settings-notification-controls input[type="time"] {
     width: 100%;
   }
 

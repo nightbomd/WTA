@@ -1,6 +1,6 @@
 import Icon from "./icon";
 import Button from "./btn";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     deleteUser,
     EmailAuthProvider,
@@ -10,11 +10,52 @@ import {
 } from "firebase/auth";
 import { deleteDoc, doc } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import { disableNotifications } from "../notifications";
 
 
-
-export default function Settings({ onBack, onSignOut, user, onAccountDeleted }) {
+export default function Settings({
+    onBack,
+    onSignOut,
+    user,
+    onAccountDeleted,
+    notificationsEnabled = true,
+    notificationTime = "18:00",
+    onNotificationToggle,
+    onNotificationTimeChange,
+}) {
     const [isDeleting, setIsDeleting] = useState(false);
+    const [localNotificationsEnabled, setLocalNotificationsEnabled] = useState(
+        Boolean(notificationsEnabled)
+    );
+    const [localNotificationTime, setLocalNotificationTime] = useState(
+        notificationTime || "18:00"
+    );
+
+    useEffect(() => {
+        setLocalNotificationsEnabled(Boolean(notificationsEnabled));
+    }, [notificationsEnabled]);
+
+    useEffect(() => {
+        setLocalNotificationTime(notificationTime || "18:00");
+    }, [notificationTime]);
+
+    const handleNotificationToggle = async (event) => {
+        const enabled = event.target.checked;
+        setLocalNotificationsEnabled(enabled);
+
+        if (onNotificationToggle) {
+            await onNotificationToggle(enabled);
+        } else if (!enabled) {
+            // Fallback for when Settings is rendered without a parent handler.
+            await disableNotifications();
+        }
+    };
+
+    const handleNotificationTimeChange = (event) => {
+        const time = event.target.value;
+        setLocalNotificationTime(time);
+        onNotificationTimeChange?.(time);
+    };
 
     const reauthenticateAccount = async (currentUser) => {
         const providerIds = currentUser.providerData.map(({ providerId }) => providerId);
@@ -118,22 +159,48 @@ export default function Settings({ onBack, onSignOut, user, onAccountDeleted }) 
                     )}
                 </div>
 
-                <div className="settings-section settings-section--danger">
+                <div className="settings-section">
                     <div className="settings-section__copy">
-                        <h2>Danger zone</h2>
-                        <p>Delete your account and its saved workout data.</p>
+                        <h2>Notifications</h2>
+                        <p>Choose whether workout reminders are enabled and when they appear.</p>
                     </div>
-                    <Button
-                        onClick={handleDeleteAccount}
-                        text={isDeleting ? "Deleting..." : "Delete Account"}
-                        bg="#1c1c1c"
-                        color="#ef4444"
-                        border="1px solid #4a2626"
-                        className="settings-action"
-                        isDisabled={isDeleting}
-                    />
+                    <div className="settings-notification-controls">
+                        <label htmlFor="notification-time">Reminder time</label>
+                        <input
+                            id="notification-time"
+                            type="time"
+                            value={localNotificationTime}
+                            onChange={handleNotificationTimeChange}
+                            disabled={!localNotificationsEnabled}
+                        />
+                        <label htmlFor="notifications-enabled">
+                            <input
+                                id="notifications-enabled"
+                                type="checkbox"
+                                checked={localNotificationsEnabled}
+                                onChange={handleNotificationToggle}
+                            />
+                            Enable reminders
+                        </label>
+                    </div>
                 </div>
-            </section>
-        </main>
+
+            <div className="settings-section settings-section--danger">
+                <div className="settings-section__copy">
+                    <h2>Danger zone</h2>
+                    <p>Delete your account and its saved workout data.</p>
+                </div>
+                <Button
+                    onClick={handleDeleteAccount}
+                    text={isDeleting ? "Deleting..." : "Delete Account"}
+                    bg="#1c1c1c"
+                    color="#ef4444"
+                    border="1px solid #4a2626"
+                    className="settings-action"
+                    isDisabled={isDeleting}
+                />
+            </div>
+        </section>
+        </main >
     );
 }
