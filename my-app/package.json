@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "build:github": "vite build --mode github",
+    "deploy": "npm run build:github && gh-pages -d dist"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",
