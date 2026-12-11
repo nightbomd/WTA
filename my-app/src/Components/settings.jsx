@@ -22,6 +22,7 @@ export default function Settings({
     notificationTime = "18:00",
     onNotificationToggle,
     onNotificationTimeChange,
+    onTestNotification,
 }) {
     const [isDeleting, setIsDeleting] = useState(false);
     const [localNotificationsEnabled, setLocalNotificationsEnabled] = useState(
@@ -182,6 +183,12 @@ export default function Settings({
                             />
                             Enable reminders
                         </label>
+                        <Button
+                            text="Send Test Notification"
+                            onClick={onTestNotification}
+                            isDisabled={!localNotificationsEnabled}
+                            className="settings-notification-test"
+                        />
                     </div>
                 </div>
 

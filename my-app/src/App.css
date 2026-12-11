@@ -1228,6 +1228,13 @@ option {
   outline-offset: 2px;
 }
 
+.settings-notification-test {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding-inline: 12px !important;
+  font-size: 0.8rem !important;
+}
+
 .create-workout-screen button:focus-visible,
 .create-workout-screen input:focus-visible,
 .create-workout-screen select:focus-visible {
@@ -1367,6 +1374,10 @@ option {
   }
 
   .settings-notification-controls input[type="time"] {
+    width: 100%;
+  }
+
+  .settings-notification-test {
     width: 100%;
   }
 
