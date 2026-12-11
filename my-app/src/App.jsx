@@ -726,7 +726,6 @@ function App() {
           notificationTime={notificationTime}
           onNotificationToggle={handleNotificationToggle}
           onNotificationTimeChange={handleNotificationTimeChange}
-          onTestNotification={handleTestNotification}
         />
       ) : (
         <div ref={dashboardTopRef} style={{ background: 'var(--bg-color)' }} className="container-fluid app-shell">
