@@ -3,6 +3,7 @@ import Button from './btn';
 import ProgressBar from './progressBar';
 import { auth, db } from "../firebase.js";
 import { doc, setDoc } from "firebase/firestore";
+import { scheduleWorkoutReminders } from "../notifications";
 
 const steps = [
     {
@@ -94,6 +95,10 @@ export function MakeNewSchedule({ onBack, schedule, setSchedule }) {
                 { schedule },
                 { merge: true }
             );
+
+            // Register the saved workout days as recurring device reminders.
+            // The schedule is still saved even if the user denies permission.
+            await scheduleWorkoutReminders(schedule);
 
             setSaved(true);
         } catch (error) {
