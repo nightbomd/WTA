@@ -632,9 +632,7 @@ export default function CreateWorkout({ isLoadingWorkout, initialData, onSave, o
 
   const handleSave = () => {
     const payload = { ...workoutData, exercises };
-    console.log('[CreateWorkout] handleSave calling onSave with:', payload);
     onSave?.(payload);
-    console.log('[CreateWorkout] onSave callback completed');
   };
 
   if (!isLoadingWorkout) return null;
@@ -732,7 +730,7 @@ export default function CreateWorkout({ isLoadingWorkout, initialData, onSave, o
             Next <Icon name="arrow-right" size={15} />
           </button>
         ) : (
-          <button type="button" onClick={() => { console.log('[CreateWorkout] Save button clicked'); handleSave(); }} style={{
+          <button type="button" onClick={handleSave} style={{
             ...S.saveBtn,
             background: isEditing
               ? "linear-gradient(135deg, #bb8323ff, #c08320ff)"

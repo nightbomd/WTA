@@ -1,4 +1,21 @@
 {
+  "firestore": {
+    "rules": "my-app/firestore.rules"
+  },
+  "hosting": {
+    "public": "my-app/dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
   "functions": [
     {
       "source": "functions",

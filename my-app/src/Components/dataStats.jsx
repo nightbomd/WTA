@@ -126,7 +126,7 @@ function DataStats({ inquiryData = {}, setInquiryData, onBack }) {
         );
       } else {
         localStorage.setItem(
-          "inquiryData",
+          "guestInquiryData",
           JSON.stringify(updatedInquiryData)
         );
       }

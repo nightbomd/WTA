@@ -1,16 +1,50 @@
 import Icon from "./icon";
 import Button from "./btn";
-import { deleteUser } from "firebase/auth";
+import { useState } from "react";
+import {
+    deleteUser,
+    EmailAuthProvider,
+    GoogleAuthProvider,
+    reauthenticateWithCredential,
+    reauthenticateWithPopup,
+} from "firebase/auth";
 import { deleteDoc, doc } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
 
 
 export default function Settings({ onBack, onSignOut, user, onAccountDeleted }) {
-    const handleDeleteAccount = async () => {
-        const user = auth.currentUser;
+    const [isDeleting, setIsDeleting] = useState(false);
 
-        if (!user) return;
+    const reauthenticateAccount = async (currentUser) => {
+        const providerIds = currentUser.providerData.map(({ providerId }) => providerId);
+
+        if (providerIds.includes("google.com")) {
+            await reauthenticateWithPopup(currentUser, new GoogleAuthProvider());
+            return;
+        }
+
+        if (providerIds.includes("password")) {
+            const password = window.prompt(
+                "Enter your password to confirm account deletion."
+            );
+
+            if (!password) {
+                throw new Error("Account deletion cancelled.");
+            }
+
+            const credential = EmailAuthProvider.credential(
+                currentUser.email,
+                password
+            );
+            await reauthenticateWithCredential(currentUser, credential);
+        }
+    };
+
+    const handleDeleteAccount = async () => {
+        const currentUser = auth.currentUser;
+
+        if (!currentUser || isDeleting) return;
 
         const confirmed = window.confirm(
             "Are you sure you want to permanently delete your account?"
@@ -19,19 +53,35 @@ export default function Settings({ onBack, onSignOut, user, onAccountDeleted }) 
         if (!confirmed) return;
 
         try {
-            await deleteDoc(doc(db, "users", user.uid));
-            await deleteUser(user);
+            setIsDeleting(true);
+
+            // Re-authenticate before touching Firestore. Firebase requires a
+            // recent sign-in for sensitive actions such as account deletion.
+            await reauthenticateAccount(currentUser);
+
+            // Delete the user's document only after re-authentication succeeds.
+            await deleteDoc(doc(db, "users", currentUser.uid));
+            await deleteUser(currentUser);
 
             localStorage.removeItem("inquiryData");
+            localStorage.removeItem("guestInquiryData");
             onAccountDeleted?.();
         } catch (error) {
             console.error("Account deletion failed:", error);
 
+            if (error.message === "Account deletion cancelled.") {
+                return;
+            }
+
             if (error.code === "auth/requires-recent-login") {
-                alert("Please sign out, sign back in, and try again.");
+                alert("Please sign out, sign back in, and try again before deleting your account.");
+            } else if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
+                alert("That password was not correct. Your account was not deleted.");
             } else {
                 alert("Account deletion failed. Please try again.");
             }
+        } finally {
+            setIsDeleting(false);
         }
     };
     return (
@@ -75,11 +125,12 @@ export default function Settings({ onBack, onSignOut, user, onAccountDeleted }) 
                     </div>
                     <Button
                         onClick={handleDeleteAccount}
-                        text="Delete Account"
+                        text={isDeleting ? "Deleting..." : "Delete Account"}
                         bg="#1c1c1c"
                         color="#ef4444"
                         border="1px solid #4a2626"
                         className="settings-action"
+                        isDisabled={isDeleting}
                     />
                 </div>
             </section>

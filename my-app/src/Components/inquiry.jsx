@@ -157,7 +157,14 @@ function OptionCards({ options, selected, setSelected }) {
 
 export default function Inquiry({ setIsRegistering, setInquiryData }) {
   const [step, setStep] = useState(0);
-  const [formData, setFormData] = useState({});
+  const [formData, setFormData] = useState({
+    // These options are visibly selected when the inquiry opens, so keep them
+    // in the submitted data as well.
+    fitnessGoal: ["lose-fat", "general-health"],
+    experienceLevel: ["beginner"],
+    trainingLocation: ["gym", "home"],
+    equipment: ["dumbbells", "barbell", "bodyweight"],
+  });
 
 
 
@@ -196,18 +203,34 @@ export default function Inquiry({ setIsRegistering, setInquiryData }) {
       : [...current, option];
     handleChange(key, updated);
   };
+
+  const isFilled = (value) => {
+    if (Array.isArray(value)) return value.length > 0;
+    return typeof value === "string"
+      ? value.trim().length > 0
+      : value !== undefined && value !== null;
+  };
+
+  const isStepComplete = () => {
+    if (step === 2) {
+      // Height and weight are a single step, so both inputs are required.
+      return isFilled(formData.height) && isFilled(formData.weight);
+    }
+
+    return isFilled(formData[getFieldKey()]);
+  };
+
+  const handleNext = () => {
+    if (!isStepComplete()) return;
+    setStep((currentStep) => currentStep + 1);
+  };
+
   const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!isStepComplete()) return;
+
     try {
-      await fetch({
-        method: "POST",
-        body: JSON.stringify(formData),
-        mode: "no-cors"
-      });
-      e.preventDefault();
-      console.log("Form submitted:", formData);
-      localStorage.setItem("inquiryData", JSON.stringify(formData));
-      setInquiryData(formData);
-      setIsRegistering(true);
       if (auth.currentUser) {
         await setDoc(
           doc(db, "users", auth.currentUser.uid),
@@ -216,8 +239,13 @@ export default function Inquiry({ setIsRegistering, setInquiryData }) {
           },
           { merge: true }
         );
+      } else {
+        // Keep guest inquiry data separate from signed-in account data.
+        localStorage.setItem("guestInquiryData", JSON.stringify(formData));
       }
-      console.log("Form Data added:", formData);
+
+      setInquiryData(formData);
+      setIsRegistering(true);
     } catch (error) {
       console.error("Error submitting form:", error);
     }
@@ -355,9 +383,9 @@ export default function Inquiry({ setIsRegistering, setInquiryData }) {
             isDisabled={step === 0}
           />
           <Button
-            onClick={step === formQuestion.length - 1 ? handleSubmit : () => setStep(step + 1)}
+            onClick={step === formQuestion.length - 1 ? handleSubmit : handleNext}
             text={step === formQuestion.length - 1 ? "Submit" : "Next"}
-
+            isDisabled={!isStepComplete()}
           />
         </div>
 

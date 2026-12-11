@@ -11,8 +11,6 @@ export default function SignUp({ openSignUp, setOpenSignUp, setUser, onContinueW
         const provider = new GoogleAuthProvider();
         try {
             const result = await signInWithPopup(auth, provider);
-            // User signed up successfully
-            console.log(result);
             onSignedIn?.();
             setUser(result.user); // Update user state
             setOpenSignUp(false); // Close the signup modal
@@ -23,8 +21,6 @@ export default function SignUp({ openSignUp, setOpenSignUp, setUser, onContinueW
     const signUpEmailAndPassword = async () => {
         try {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-            // User signed up successfully
-            console.log(userCredential);
             onSignedIn?.();
             setUser(userCredential.user); // Update user state
             setOpenSignUp(false); // Close the signup modal
@@ -36,8 +32,6 @@ export default function SignUp({ openSignUp, setOpenSignUp, setUser, onContinueW
     const logInWithEmailAndPassword = async () => {
         try {
             const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
-            // User logged in successfully
-            console.log(userCredential);
             onSignedIn?.();
             setUser(userCredential.user); // Update user state
             setOpenSignUp(false); // Close the signup modal

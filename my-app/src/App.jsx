@@ -152,10 +152,13 @@ function Streak({ workoutLog = [], schedule = [] }) {
 const typeStyle = (type) =>
   TYPE_COLORS[type] || { bg: 'rgba(148,163,184,.15)', color: '#94a3b8' };
 
-// retrieves inquiry data from localStorage, returns an empty object if not found or on error
+const GUEST_INQUIRY_STORAGE_KEY = 'guestInquiryData';
+
+// Retrieves only the inquiry data created in guest mode. Signed-in data lives in
+// Firestore, so it never shares this browser key with another account.
 const getLocalInquiryData = () => {
   try {
-    const saved = localStorage.getItem('inquiryData');
+    const saved = localStorage.getItem(GUEST_INQUIRY_STORAGE_KEY);
     return saved ? JSON.parse(saved) : {};
   } catch (error) {
     console.error("Failed to load inquiry data:", error);
@@ -263,7 +266,6 @@ const histStyles = {
 function App() {
   const dashboardTopRef = useRef(null);
   const today = toLocalDateStr(new Date());
-  console.log(today);
   const [workoutLog, setWorkoutLog] = useState([]);       // all saved workouts
   const [isLoadingWorkout, setIsLoadingWorkout] = useState(false);
   const [editingWorkout, setEditingWorkout] = useState(null); // workout being edited
@@ -290,17 +292,21 @@ function App() {
   const [bmi, setBmi] = useState(null);
 
   const handleAccountDeleted = () => {
-  setUser(null);
-  setInquiryData({});
-  setWorkoutLog([]);
-  setWorkoutsLoadedForUser(null);
-  setIsRegistering(false);
-  setIsGuestMode(false);
-  setShowSettings(false);
-  setShowProfile(false);
-  setOpenSignUp(true);
-  setActiveNavItem("Home");
-};
+    setUser(null);
+    setInquiryData({});
+    setWorkoutLog([]);
+    setSchedule([]);
+    setWorkoutsLoadedForUser(null);
+    setIsRegistering(false);
+    setIsGuestMode(false);
+    setShowSettings(false);
+    setShowProfile(false);
+    setOpenSignUp(true);
+    setActiveNavItem("Home");
+    localStorage.removeItem(GUEST_INQUIRY_STORAGE_KEY);
+    // Remove the previous key used by older builds as well.
+    localStorage.removeItem("inquiryData");
+  };
 
   useEffect(() => {
     setInitWeight(inquiryData.weight ?? "");
@@ -388,17 +394,16 @@ function App() {
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
-    console.log(auth.currentUser)
-  }, [auth.currentUser])
-
-
-  useEffect(() => {
     if (!user) {
       setWorkoutsLoadedForUser(null);
       return;
     }
 
     let cancelled = false;
+    // Clear the previous session while this account's Firestore document loads.
+    setInquiryData({});
+    setWorkoutLog([]);
+    setSchedule([]);
     setWorkoutsLoadedForUser(null);
 
     const fetchUserData = async () => {
@@ -503,9 +508,16 @@ function App() {
   const handleSignOut = async () => {
     try {
       await signOut(auth);
+      setInquiryData({});
+      setWorkoutLog([]);
+      setSchedule([]);
+      setWorkoutsLoadedForUser(null);
       setActiveNavItem("Home");
       setIsGuestMode(false);
       setOpenSignUp(true);
+      // Do not remove guestInquiryData; it is intentionally local guest data.
+      // Remove the legacy shared key so it cannot appear in another session.
+      localStorage.removeItem("inquiryData");
     } catch (error) {
       console.error("Failed to sign out:", error);
     }
@@ -517,12 +529,18 @@ function App() {
     setIsRegistering(Object.keys(savedInquiryData).length > 0);
     setIsGuestMode(true);
     setWorkoutLog([]);
+    setSchedule([]);
+    setWorkoutsLoadedForUser(null);
   };
 
   const handleSignedIn = () => {
+    setInquiryData({});
     setWorkoutLog([]);
+    setSchedule([]);
     setWorkoutsLoadedForUser(null);
     setIsGuestMode(false);
+    // Prevent the legacy shared key from being reused after account sign-in.
+    localStorage.removeItem("inquiryData");
   };
   
   const handleSaveWeight = async () => {
@@ -559,7 +577,7 @@ function App() {
       );
     } else {
       localStorage.setItem(
-        "inquiryData",
+        GUEST_INQUIRY_STORAGE_KEY,
         JSON.stringify(updatedInquiryData)
       );
     }
@@ -574,10 +592,8 @@ function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser) {
-        console.log("User UID:", currentUser.uid);
         setUser(currentUser);
       } else {
-        console.log("No user");
         setUser(null);
       }
 
@@ -588,13 +604,10 @@ function App() {
   }, []);
 
 
-  console.log(inquiryData);
-
   // Workouts for the selected date
   const workoutsOnDate = workoutLog.filter(w => w.date === selectedDate);
   // Primary displayed workout (first one on that date, could extend to multiple later)
   const displayWorkout = workoutsOnDate[0] || null;
-  console.log(displayWorkout)
   const isToday = selectedDate === today;
 
   const isResolvingSession =
