@@ -78,17 +78,35 @@ export async function requestNotificationPermission() {
     }
 }
 export async function testNotification() {
+  try {
     const granted = await requestNotificationPermission();
+
     if (!granted) return false;
 
-    await LocalNotifications.schedule({
-        notifications: [
-            {
-                id: 9999,
-                title: "Test Notification",
-                body: "This is a test notification to verify that notifications are working.",
-            },
-        ],
+    const result = await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: 9999,
+          title: "Test Notification",
+          body: "Your notifications are working.",
+          schedule: {
+            at: new Date(Date.now() + 5000),
+          },
+          isExactNotification: false,
+          foreground: true,
+        },
+      ],
     });
-    return true;
+
+    const pending = await LocalNotifications.getPending();
+    console.log("Notification result:", result);
+    console.log("Pending notifications:", pending.notifications);
+
+    return pending.notifications.some(
+      (notification) => notification.id === 9999
+    );
+  } catch (error) {
+    console.error("Test notification failed:", error);
+    return false;
+  }
 }
