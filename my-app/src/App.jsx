@@ -329,10 +329,14 @@ function App() {
       return;
     }
 
-    if (schedule.length === 0) return;
-
     const [hour, minute] = getNotificationTimeParts(notificationTime);
-    await scheduleWorkoutReminders(schedule, hour, minute);
+    const subscribed = await scheduleWorkoutReminders(schedule, hour, minute);
+
+    if (!subscribed) {
+      setNotificationsEnabled(false);
+      localStorage.setItem("notificationsEnabled", "false");
+      alert("Notifications could not be enabled. Please sign in and try again.");
+    }
   };
 
   const handleNotificationTimeChange = async (time) => {
@@ -665,7 +669,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    void requestNotificationPermission();
+    // On the web, permission must come from a user action. This only checks
+    // the existing state during startup and never opens a permission prompt.
+    void requestNotificationPermission({ prompt: false });
   }, []);
 
 
