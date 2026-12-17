@@ -4,7 +4,8 @@ import { getFirestore } from "firebase/firestore";
 import { getFunctions } from "firebase/functions";
 import {
   initializeAppCheck,
-  ReCaptchaEnterpriseProvider
+  ReCaptchaEnterpriseProvider,
+  getToken
 } from "firebase/app-check";
 
 
@@ -25,6 +26,14 @@ const appCheck = initializeAppCheck(app, {
   ),
   isTokenAutoRefreshEnabled: true
 });
+
+getToken(appCheck, true)
+  .then(() => {
+    console.log("App Check is working!");
+  })
+  .catch((error) => {
+    console.error("App Check failed:", error);
+  });
 
 const auth = getAuth(app);
 const db = getFirestore(app);
