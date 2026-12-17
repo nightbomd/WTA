@@ -2,6 +2,12 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getFunctions } from "firebase/functions";
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider
+} from "firebase/app-check";
+
+
 
 const firebaseConfig = {
   apiKey: "AIzaSyDAfE8p5uaFEUJiK00ek5-HsiLmCuuNK7M",
@@ -13,6 +19,12 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+const appCheck = initializeAppCheck(app, {
+  provider: new ReCaptchaEnterpriseProvider(
+    "6Ld8f0kuAAAAAK7r7C9L9sUF7du8Y9BL6RoTxlFK"
+  ),
+  isTokenAutoRefreshEnabled: true
+});
 
 const auth = getAuth(app);
 const db = getFirestore(app);
