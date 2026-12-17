@@ -189,6 +189,11 @@ export default function Inquiry({ setIsRegistering, setInquiryData }) {
   };
 
   const handleHeightWeightChange = (field, value) => {
+    // Keep the controlled value numeric while still allowing the user to
+    // clear the field or type a decimal one character at a time.
+    const numericPattern = /^\d*(\.\d{0,1})?$/;
+    if (value !== "" && !numericPattern.test(value)) return;
+
     setFormData(prev => ({
       ...prev,
       [field]: value
@@ -213,8 +218,14 @@ export default function Inquiry({ setIsRegistering, setInquiryData }) {
 
   const isStepComplete = () => {
     if (step === 2) {
-      // Height and weight are a single step, so both inputs are required.
-      return isFilled(formData.height) && isFilled(formData.weight);
+      // Height and weight are a single step, so both inputs are required and
+      // must be realistic positive measurements before continuing.
+      const height = Number(formData.height);
+      const weight = Number(formData.weight);
+      return (
+        Number.isFinite(height) && height >= 50 && height <= 300 &&
+        Number.isFinite(weight) && weight > 0 && weight <= 999
+      );
     }
 
     return isFilled(formData[getFieldKey()]);
@@ -291,18 +302,26 @@ export default function Inquiry({ setIsRegistering, setInquiryData }) {
           {step === 2 && (
             <div className="d-flex flex-column gap-3" >
               <input
-                type="text"
+                type="number"
                 className="form-control"
                 aria-label="Height in centimeters"
                 placeholder="Height (cm)"
+                inputMode="decimal"
+                min="50"
+                max="300"
+                step="0.1"
                 value={formData.height || ""}
                 onChange={(e) => handleHeightWeightChange("height", e.target.value)}
               />
               <input
-                type="text"
+                type="number"
                 className="form-control"
                 aria-label="Weight in pounds"
                 placeholder="Weight (lbs)"
+                inputMode="decimal"
+                min="1"
+                max="999"
+                step="0.1"
                 value={formData.weight || ""}
                 onChange={(e) => handleHeightWeightChange("weight", e.target.value)}
               />

@@ -9,6 +9,8 @@ export default function SignUp({ openSignUp, setOpenSignUp, setUser, onContinueW
 
     const handleGoogleSignUp = async () => {
         const provider = new GoogleAuthProvider();
+        setErrorMessage("");
+
         try {
             const result = await signInWithPopup(auth, provider);
             onSignedIn?.();
@@ -16,6 +18,26 @@ export default function SignUp({ openSignUp, setOpenSignUp, setUser, onContinueW
             setOpenSignUp(false); // Close the signup modal
         } catch (error) {
             console.error(error);
+
+            switch (error.code) {
+                case "auth/popup-closed-by-user":
+                    setErrorMessage("Google sign-in was cancelled.");
+                    break;
+                case "auth/popup-blocked":
+                    setErrorMessage("Your browser blocked the Google sign-in window. Allow pop-ups and try again.");
+                    break;
+                case "auth/account-exists-with-different-credential":
+                    setErrorMessage("An account already exists with this email. Sign in using its original method.");
+                    break;
+                case "auth/unauthorized-domain":
+                    setErrorMessage("Google sign-in is not enabled for this website yet.");
+                    break;
+                case "auth/network-request-failed":
+                    setErrorMessage("Network error. Check your connection and try again.");
+                    break;
+                default:
+                    setErrorMessage("Google sign-in failed. Please try again.");
+            }
         }
     };
     const signUpEmailAndPassword = async () => {
