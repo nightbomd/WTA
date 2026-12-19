@@ -541,6 +541,116 @@ textarea {
   margin: 0;
 }
 
+.weight-progress-chart,
+.sets-progress-chart {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #2a2a2a;
+}
+
+.progress-chart-heading,
+.sets-progress-chart__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.progress-chart-heading {
+  color: #aab4c3;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.progress-chart {
+  width: 100%;
+  min-height: 190px;
+  margin-top: 0.5rem;
+}
+
+.progress-chart--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  padding: 1.5rem;
+  color: #8995a8;
+  background: rgba(15, 15, 15, 0.35);
+  border: 1px dashed #303030;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.progress-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 180px;
+  overflow: visible;
+}
+
+.progress-chart__grid-line {
+  stroke: #292929;
+  stroke-width: 1;
+}
+
+.progress-chart__axis-label,
+.progress-chart__date-label {
+  fill: #768196;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.progress-chart__line {
+  fill: none;
+  stroke: var(--color-blue);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.progress-chart__point {
+  fill: var(--color-blue);
+  stroke: #dbeafe;
+  stroke-width: 2;
+}
+
+.progress-chart__summary {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.75rem 0 3rem;
+  color: #8995a8;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.sets-progress-chart__description {
+  font-size: 0.78rem;
+}
+
+.sets-muscle-select {
+  width: min(11rem, 42%);
+  min-height: 2.5rem;
+  padding: 0.45rem 2rem 0.45rem 0.75rem;
+  border: 1px solid #303030 !important;
+  border-radius: 0.65rem;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 576px) {
+  .sets-progress-chart__header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sets-muscle-select {
+    width: 100%;
+  }
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

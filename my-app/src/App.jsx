@@ -8,6 +8,7 @@ import Icon from "./Components/icon"
 import MobileNavbar from "./Components/mobileNavbar"
 import DataStats from "./Components/dataStats"
 import Settings from "./Components/settings";
+import ProgressChart from "./Components/progressChart";
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { auth, db } from "./firebase.js";
 import { deleteField, doc, getDoc, setDoc } from "firebase/firestore";
@@ -37,6 +38,34 @@ const formatDisplayDate = (dateStr) => {
     weekday: 'long', month: 'short', day: 'numeric'
   });
 };
+
+const getWeightHistoryData = (history = []) => {
+  const entriesByDate = history.reduce((entries, entry) => {
+    const value = Number(entry?.weight);
+    if (!entry?.date || !Number.isFinite(value) || value <= 0) return entries;
+
+    // If a user logs their weight more than once on a day, keep the latest
+    // saved value for that date instead of drawing duplicate points.
+    entries[entry.date] = { date: entry.date, value };
+    return entries;
+  }, {});
+
+  return Object.values(entriesByDate).sort((a, b) => a.date.localeCompare(b.date));
+};
+
+const MUSCLE_OPTIONS = [
+  "Chest",
+  "Back",
+  "Shoulders",
+  "Biceps",
+  "Triceps",
+  "Quads",
+  "Hamstrings",
+  "Glutes",
+  "Core",
+  "Calves",
+  "Cardio",
+];
 
 const weekdays = [
   "Monday",
@@ -296,6 +325,7 @@ function App() {
   const [openWeightForm, setOpenWeightForm] = useState(false);
   const [schedule, setSchedule] = useState([]);
   const [bmi, setBmi] = useState(null);
+  const [selectedSetsMuscle, setSelectedSetsMuscle] = useState(MUSCLE_OPTIONS[0]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () => localStorage.getItem("notificationsEnabled") !== "false"
   );
@@ -681,6 +711,47 @@ function App() {
   const displayWorkout = workoutsOnDate[0] || null;
   const isToday = selectedDate === today;
 
+  const allWeightHistoryData = getWeightHistoryData(inquiryData.weightHistory);
+  const weightChartStartDate = new Date();
+  weightChartStartDate.setDate(weightChartStartDate.getDate() - 30);
+  const weightChartStart = toLocalDateStr(weightChartStartDate);
+  const weightChartData = allWeightHistoryData.filter(
+    (entry) => entry.date >= weightChartStart && entry.date <= today
+  );
+
+  // Group the saved sets by workout date for the selected muscle, then turn
+  // the daily totals into a cumulative line so progress never resets.
+  const setsByDate = workoutLog.reduce((totals, workout) => {
+    const muscles = Array.isArray(workout.muscles) ? workout.muscles : [];
+    const matchesMuscle = muscles.some(
+      (muscle) => String(muscle).toLowerCase() === selectedSetsMuscle.toLowerCase()
+    );
+    if (!matchesMuscle || !workout.date) return totals;
+
+    const setsForWorkout = (workout.exercises || []).reduce((total, exercise) => {
+      const sets = Number(exercise.sets);
+      return total + (Number.isFinite(sets) && sets > 0 ? sets : 0);
+    }, 0);
+
+    if (setsForWorkout > 0) {
+      totals[workout.date] = (totals[workout.date] || 0) + setsForWorkout;
+    }
+
+    return totals;
+  }, {});
+
+  let cumulativeSets = 0;
+  const muscleSetsChartData = Object.entries(setsByDate)
+    .sort(([firstDate], [secondDate]) => firstDate.localeCompare(secondDate))
+    .map(([date, dailySets]) => {
+      cumulativeSets += dailySets;
+      return {
+        date,
+        value: cumulativeSets,
+        detail: `${dailySets} sets that day`,
+      };
+    });
+
   const isResolvingSession =
     !authChecked || Boolean(user && workoutsLoadedForUser !== user.uid);
 
@@ -709,7 +780,7 @@ function App() {
     />;
   }
 
-  const latestWeightEntry = inquiryData.weightHistory?.at(-1);
+  const latestWeightEntry = allWeightHistoryData.at(-1);
   return (
     <>
       {showMakeSchedule ? (
@@ -909,6 +980,36 @@ function App() {
                   ) : (
                     <p className="dashboard-empty-state text-secondary mb-0">No workout data for this date.</p>
                   )}
+
+                  <div className="sets-progress-chart">
+                    <div className="sets-progress-chart__header">
+                      <div>
+                        <h3 className="metric-heading mb-1">Sets by muscle</h3>
+                        <p className="text-secondary mb-0 sets-progress-chart__description">
+                          Cumulative sets over time. Each point marks a workout day.
+                        </p>
+                      </div>
+                      <label className="visually-hidden" htmlFor="sets-muscle-select">
+                        Choose a muscle for the sets chart
+                      </label>
+                      <select
+                        id="sets-muscle-select"
+                        className="form-select sets-muscle-select"
+                        value={selectedSetsMuscle}
+                        onChange={(event) => setSelectedSetsMuscle(event.target.value)}
+                      >
+                        {MUSCLE_OPTIONS.map((muscle) => (
+                          <option key={muscle} value={muscle}>{muscle}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <ProgressChart
+                      data={muscleSetsChartData}
+                      valueLabel="total sets"
+                      ariaLabel={`${selectedSetsMuscle} sets over time`}
+                      emptyMessage={`No ${selectedSetsMuscle.toLowerCase()} sets recorded yet.`}
+                    />
+                  </div>
                 </section>
               </div>
 
@@ -955,6 +1056,18 @@ function App() {
                       <Button text="Save Weight" type="submit" />
                     </form>
                   )}
+                  <div className="weight-progress-chart">
+                    <div className="progress-chart-heading">
+                      <span>Last 30 days</span>
+                      <span>{weightChartData.length} {weightChartData.length === 1 ? "entry" : "entries"}</span>
+                    </div>
+                    <ProgressChart
+                      data={weightChartData}
+                      valueLabel="lbs"
+                      ariaLabel="Weight over the last 30 days"
+                      emptyMessage="Log your weight to see how it changes over time."
+                    />
+                  </div>
                 </section>
                 <section className="dashboard-card rounded-5 p-4">
                   <h2 className="text-light section-heading">Stats</h2>
