@@ -664,6 +664,41 @@ textarea {
   gap: 1rem;
 }
 
+.inquiry-profile-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem;
+  background: rgba(15, 15, 15, 0.35);
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+}
+
+.inquiry-profile-summary__item {
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+}
+
+.inquiry-profile-summary__item span {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: #768196;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.inquiry-profile-summary__item strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #e0e7f0;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
 .stat-card {
   min-width: 0;
   height: 100%;
@@ -1424,6 +1459,10 @@ option {
 
   .dashboard-grid {
     gap: 1rem;
+  }
+
+  .inquiry-profile-summary {
+    grid-template-columns: 1fr;
   }
 
   .dashboard-card.p-4 {

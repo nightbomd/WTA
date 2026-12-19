@@ -67,6 +67,70 @@ const MUSCLE_OPTIONS = [
   "Cardio",
 ];
 
+const INQUIRY_OPTION_LABELS = {
+  "18-24": "18–24",
+  "25-34": "25–34",
+  "35-44": "35–44",
+  "45-54": "45–54",
+  "55+": "55+",
+  "lose-fat": "Lose Fat",
+  "build-muscle": "Build Muscle",
+  "gain-strength": "Gain Strength",
+  "improve-endurance": "Improve Endurance",
+  "general-health": "General Health",
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+  gym: "Commercial Gym",
+  home: "Home Gym",
+  both: "Gym + Home",
+  outdoors: "Outdoors",
+  barbell: "Barbell",
+  dumbbells: "Dumbbells",
+  machines: "Machines",
+  cable: "Cable Machine",
+  pullup: "Pull-up Bar",
+  bands: "Resistance Bands",
+  kettlebell: "Kettlebells",
+  bodyweight: "Bodyweight",
+  chest: "Chest",
+  back: "Back",
+  shoulders: "Shoulders",
+  arms: "Arms",
+  legs: "Legs",
+  core: "Core",
+};
+
+const PRIORITY_TO_CHART_MUSCLE = {
+  chest: "Chest",
+  back: "Back",
+  shoulders: "Shoulders",
+  arms: "Biceps",
+  legs: "Quads",
+  core: "Core",
+};
+
+const formatInquiryValue = (value, fallback = "Not set") => {
+  const values = Array.isArray(value) ? value : [value];
+  const labels = values
+    .filter((item) => item !== undefined && item !== null && String(item).trim())
+    .map((item) => {
+      const rawValue = String(item).trim();
+      return INQUIRY_OPTION_LABELS[rawValue]
+        || rawValue.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+    });
+
+  return labels.length ? labels.join(", ") : fallback;
+};
+
+const getPreferredChartMuscle = (priorityMuscles = []) => {
+  const priorities = Array.isArray(priorityMuscles) ? priorityMuscles : [priorityMuscles];
+
+  return priorities
+    .map((muscle) => PRIORITY_TO_CHART_MUSCLE[String(muscle).toLowerCase()])
+    .find((muscle) => MUSCLE_OPTIONS.includes(muscle)) || null;
+};
+
 const weekdays = [
   "Monday",
   "Tuesday",
@@ -399,6 +463,14 @@ function App() {
   useEffect(() => {
     setInitWeight(inquiryData.weight ?? "");
   }, [inquiryData.weight]);
+
+  useEffect(() => {
+    const preferredMuscle = getPreferredChartMuscle(inquiryData.priorityMuscles);
+
+    if (preferredMuscle) {
+      setSelectedSetsMuscle(preferredMuscle);
+    }
+  }, [inquiryData.priorityMuscles]);
 
   useEffect(() => {
     const weightPounds = Number(initWeight);
@@ -792,6 +864,15 @@ function App() {
   }
 
   const latestWeightEntry = allWeightHistoryData.at(-1);
+  const profileSummary = [
+    { label: "Primary goal", value: formatInquiryValue(inquiryData.fitnessGoal) },
+    { label: "Experience", value: formatInquiryValue(inquiryData.experienceLevel) },
+    { label: "Training location", value: formatInquiryValue(inquiryData.trainingLocation) },
+    { label: "Priority muscles", value: formatInquiryValue(inquiryData.priorityMuscles) },
+    { label: "Equipment", value: formatInquiryValue(inquiryData.equipment) },
+    { label: "Age range", value: formatInquiryValue(inquiryData.ageRange) },
+  ];
+
   return (
     <>
       {showMakeSchedule ? (
@@ -1088,6 +1169,14 @@ function App() {
                 </section>
                 <section className="dashboard-card rounded-5 p-4">
                   <h2 className="text-light section-heading">Stats</h2>
+                  <div className="inquiry-profile-summary" aria-label="Training profile">
+                    {profileSummary.map((item) => (
+                      <div className="inquiry-profile-summary__item" key={item.label}>
+                        <span>{item.label}</span>
+                        <strong>{item.value}</strong>
+                      </div>
+                    ))}
+                  </div>
                   <div className="stats-grid">
                     <div className="stat-card p-4 rounded-5 text-center">
                         <p className="fs-1 fw-bold mb-1 stat-value" style={{ color: 'var(--color-blue)' }}>
