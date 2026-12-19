@@ -752,6 +752,17 @@ function App() {
       };
     });
 
+  const totalSelectedMuscleSets = Number(muscleSetsChartData.at(-1)?.value || 0);
+  const selectedMuscleLabel = selectedSetsMuscle.toLowerCase();
+  const selectedSetsLabel = totalSelectedMuscleSets === 1 ? "set" : "sets";
+  const setsProgressMessage = totalSelectedMuscleSets === 0
+    ? `Continue logging ${selectedMuscleLabel} workouts to see growth over time.`
+    : totalSelectedMuscleSets < 10
+      ? `Nice start! You've logged ${totalSelectedMuscleSets} ${selectedMuscleLabel} ${selectedSetsLabel}. Continue logging to see growth over time.`
+      : totalSelectedMuscleSets < 25
+        ? `Great work! You've logged ${totalSelectedMuscleSets} total ${selectedMuscleLabel} ${selectedSetsLabel}. Keep building your momentum.`
+        : `Excellent consistency! You've logged ${totalSelectedMuscleSets} total ${selectedMuscleLabel} ${selectedSetsLabel}. Keep it going!`;
+
   const isResolvingSession =
     !authChecked || Boolean(user && workoutsLoadedForUser !== user.uid);
 
@@ -1009,6 +1020,9 @@ function App() {
                       ariaLabel={`${selectedSetsMuscle} sets over time`}
                       emptyMessage={`No ${selectedSetsMuscle.toLowerCase()} sets recorded yet.`}
                     />
+                    <p className="progress-chart-caption">
+                      {setsProgressMessage}
+                    </p>
                   </div>
                 </section>
               </div>
@@ -1067,6 +1081,9 @@ function App() {
                       ariaLabel="Weight over the last 30 days"
                       emptyMessage="Log your weight to see how it changes over time."
                     />
+                    <p className="progress-chart-caption">
+                      Continue logging to see growth over time.
+                    </p>
                   </div>
                 </section>
                 <section className="dashboard-card rounded-5 p-4">

@@ -627,6 +627,13 @@ textarea {
   font-weight: 700;
 }
 
+.progress-chart-caption {
+  margin: 0.65rem 0 0;
+  color: #8995a8;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
 .sets-progress-chart__description {
   font-size: 0.78rem;
 }
