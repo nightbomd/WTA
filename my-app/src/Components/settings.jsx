@@ -2,14 +2,13 @@ import Icon from "./icon";
 import Button from "./btn";
 import { useEffect, useState } from "react";
 import {
-    deleteUser,
     EmailAuthProvider,
     GoogleAuthProvider,
     reauthenticateWithCredential,
     reauthenticateWithPopup,
 } from "firebase/auth";
-import { deleteDoc, doc } from "firebase/firestore";
-import { auth, db } from "../firebase";
+import { httpsCallable } from "firebase/functions";
+import { auth, functions } from "../firebase";
 import { disableNotifications } from "../notifications";
 
 
@@ -101,9 +100,10 @@ export default function Settings({
             // recent sign-in for sensitive actions such as account deletion.
             await reauthenticateAccount(currentUser);
 
-            // Delete the user's document only after re-authentication succeeds.
-            await deleteDoc(doc(db, "users", currentUser.uid));
-            await deleteUser(currentUser);
+            // The callable function recursively deletes the user's Firestore
+            // document/subcollections and then deletes the Auth account.
+            const deleteMyAccount = httpsCallable(functions, "deleteMyAccount");
+            await deleteMyAccount();
 
             localStorage.removeItem("inquiryData");
             localStorage.removeItem("guestInquiryData");

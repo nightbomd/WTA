@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 
 const {initializeApp} = require("firebase-admin/app");
+const {getAuth} = require("firebase-admin/auth");
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {setGlobalOptions} = require("firebase-functions");
 const {HttpsError, onCall} = require("firebase-functions/v2/https");
@@ -61,35 +62,41 @@ const validateSubscription = (subscription) => {
   };
 };
 
-exports.savePushSubscription = onCall(async (request) => {
-  const uid = requireUser(request);
-  const subscription = validateSubscription(request.data?.subscription);
+exports.savePushSubscription = onCall(
+    {enforceAppCheck: true},
+    async (request) => {
+      const uid = requireUser(request);
+      const subscription = validateSubscription(request.data?.subscription);
 
-  await getSubscriptionReference(uid, subscription.endpoint).set(
-      {
-        subscription,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      {merge: true},
-  );
+      await getSubscriptionReference(uid, subscription.endpoint).set(
+          {
+            subscription,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          {merge: true},
+      );
 
-  return {ok: true};
-});
+      return {ok: true};
+    },
+);
 
-exports.removePushSubscription = onCall(async (request) => {
-  const uid = requireUser(request);
-  const endpoint = request.data?.endpoint;
+exports.removePushSubscription = onCall(
+    {enforceAppCheck: true},
+    async (request) => {
+      const uid = requireUser(request);
+      const endpoint = request.data?.endpoint;
 
-  if (typeof endpoint !== "string" || !endpoint.startsWith("https://")) {
-    throw new HttpsError("invalid-argument", "Invalid push endpoint.");
-  }
+      if (typeof endpoint !== "string" || !endpoint.startsWith("https://")) {
+        throw new HttpsError("invalid-argument", "Invalid push endpoint.");
+      }
 
-  await getSubscriptionReference(uid, endpoint).delete();
-  return {ok: true};
-});
+      await getSubscriptionReference(uid, endpoint).delete();
+      return {ok: true};
+    },
+);
 
 exports.sendPushTest = onCall(
-    {secrets: [VAPID_PRIVATE_KEY]},
+    {secrets: [VAPID_PRIVATE_KEY], enforceAppCheck: true},
     async (request) => {
       const uid = requireUser(request);
       const title =
@@ -155,5 +162,21 @@ exports.sendPushTest = onCall(
       );
 
       return {ok: true, sent, removed};
+    },
+);
+
+// Delete all Firestore data owned by the authenticated user, including
+// subcollections, and then remove the matching Firebase Auth account.
+// The client must re-authenticate before calling this sensitive operation.
+exports.deleteMyAccount = onCall(
+    {enforceAppCheck: true},
+    async (request) => {
+      const uid = requireUser(request);
+      const userReference = db.collection("users").doc(uid);
+
+      await db.recursiveDelete(userReference);
+      await getAuth().deleteUser(uid);
+
+      return {ok: true};
     },
 );
