@@ -155,6 +155,60 @@ const ALL_EXERCISES = searchQuery.flatMap(({ muscle, keywords }) =>
   keywords.map(name => ({ name, muscle }))
 );
 
+// Common shortcuts users may type instead of the full exercise wording.
+// The search keeps the original query too, so normal full-name searches still work.
+const EXERCISE_SEARCH_ALIASES = {
+  lat: "lateral",
+  lats: "lateral",
+  db: "dumbbell",
+  dumbbells: "dumbbell",
+  bb: "barbell",
+  barbells: "barbell",
+  ezbar: "ez bar",
+  ohp: "overhead press",
+  rdl: "romanian deadlift",
+  rdls: "romanian deadlift",
+  tri: "triceps",
+  tris: "triceps",
+  bi: "biceps",
+  bis: "biceps",
+  hams: "hamstrings",
+};
+
+const normalizeExerciseSearch = (value = "") =>
+  value
+    .toLowerCase()
+    .replace(/[\u2010-\u2015_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const getExerciseSearchForms = (value = "") => {
+  const normalized = normalizeExerciseSearch(value);
+  const expanded = normalized
+    .split(" ")
+    .map((token) => EXERCISE_SEARCH_ALIASES[token] || token)
+    .join(" ");
+
+  return [...new Set([normalized, expanded].filter(Boolean))];
+};
+
+const exerciseMatchesSearch = (exerciseName, value) => {
+  const searchForms = getExerciseSearchForms(value);
+  if (searchForms.length === 0) return true;
+
+  const normalizedName = normalizeExerciseSearch(exerciseName);
+  const nameTokens = normalizedName.split(" ");
+
+  return searchForms.some((form) => {
+    if (normalizedName.includes(form)) return true;
+
+    // Also allow separated words, e.g. "db press" matching "Dumbbell Bench Press".
+    return form
+      .split(" ")
+      .every((token) => nameTokens.some((nameToken) => nameToken.startsWith(token)));
+  });
+};
+
 const MUSCLE_BADGE_COLORS = {
   Chest: { bg: "rgba(239,68,68,.12)", color: "#ef4444" },
   Back: { bg: "rgba(59,130,246,.12)", color: "#3b82f6" },
@@ -375,12 +429,8 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
   }, [showAdd]);
 
   const getSuggestions = (val = "") => {
-    const searchValue = val.toLowerCase().trim();
-
     return availableExercises.filter(ex => {
-      const matchesSearch =
-        !searchValue ||
-        ex.name.toLowerCase().includes(searchValue)
+      const matchesSearch = exerciseMatchesSearch(ex.name, val);
 
       const isAlreadyAdded = exercises.some(
         (addedEx) => addedEx.name.toLowerCase() === ex.name.toLowerCase()
