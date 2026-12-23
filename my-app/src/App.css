@@ -638,6 +638,121 @@ textarea {
   font-size: 0.78rem;
 }
 
+.contribution-calendar-card {
+  overflow: hidden;
+}
+
+.contribution-calendar__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.contribution-calendar__description {
+  font-size: 0.8rem;
+}
+
+.contribution-calendar__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #8995a8;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.contribution-calendar__legend-square,
+.contribution-calendar__day {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #303744;
+  border-radius: 3px;
+}
+
+.contribution-calendar__legend-square.is-workout,
+.contribution-calendar__day.is-workout {
+  background: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.contribution-calendar__legend-square.is-high-volume,
+.contribution-calendar__day.is-high-volume {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.contribution-calendar__scroll {
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+}
+
+.contribution-calendar__layout {
+  display: flex;
+  min-width: 760px;
+  gap: 0.5rem;
+}
+
+.contribution-calendar__weekday-labels {
+  display: grid;
+  flex: 0 0 28px;
+  grid-template-rows: repeat(7, 12px);
+  gap: 4px;
+  padding-top: 22px;
+  color: #768196;
+  font-size: 0.62rem;
+  line-height: 12px;
+  text-align: right;
+}
+
+.contribution-calendar__chart {
+  min-width: 0;
+  flex: 1;
+}
+
+.contribution-calendar__months,
+.contribution-calendar__weeks {
+  display: flex;
+  min-width: max-content;
+  gap: 4px;
+}
+
+.contribution-calendar__months {
+  height: 22px;
+  color: #768196;
+  font-size: 0.65rem;
+  line-height: 16px;
+}
+
+.contribution-calendar__month {
+  flex: 0 0 12px;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.contribution-calendar__week {
+  display: grid;
+  flex: 0 0 12px;
+  grid-template-rows: repeat(7, 12px);
+  gap: 4px;
+}
+
+.contribution-calendar__day {
+  background: #252b35;
+  border-color: #303744;
+}
+
+.contribution-calendar__day.is-empty {
+  background: #252b35;
+}
+
+.contribution-calendar__day.is-future {
+  background: transparent;
+  border-color: #202630;
+}
+
 .sets-muscle-select {
   width: min(11rem, 42%);
   min-height: 2.5rem;
@@ -648,6 +763,11 @@ textarea {
 }
 
 @media (max-width: 576px) {
+  .contribution-calendar__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .sets-progress-chart__header {
     align-items: stretch;
     flex-direction: column;

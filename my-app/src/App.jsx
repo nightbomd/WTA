@@ -31,6 +31,41 @@ const toLocalDateStr = (date) => {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 };
+
+// Keep dates stored by the app in YYYY-MM-DD format. This also handles older
+// records that may contain an ISO timestamp or a Firestore Timestamp.
+const normalizeDateString = (value) => {
+  if (!value) return null;
+
+  if (typeof value === "string") {
+    const dateOnly = value.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+    if (dateOnly) return dateOnly;
+  }
+
+  const date = typeof value?.toDate === "function" ? value.toDate() : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : toLocalDateStr(date);
+};
+
+const getWorkoutSetCount = (workout) => (
+  Array.isArray(workout?.exercises)
+    ? workout.exercises.reduce((total, exercise) => {
+      const sets = Number(exercise?.sets);
+      return total + (Number.isFinite(sets) && sets > 0 ? sets : 0);
+    }, 0)
+    : 0
+);
+
+const getDailyWorkoutStats = (workoutLog = []) => workoutLog.reduce((totals, workout) => {
+  const date = normalizeDateString(workout?.date);
+  if (!date) return totals;
+
+  const current = totals[date] || { workouts: 0, sets: 0 };
+  totals[date] = {
+    workouts: current.workouts + 1,
+    sets: current.sets + getWorkoutSetCount(workout),
+  };
+  return totals;
+}, {});
 // formats the date
 const formatDisplayDate = (dateStr) => {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -153,25 +188,23 @@ const TYPE_COLORS = {
 };
 
 const calculateStreak = (workoutLog = [], schedule = []) => {
-  // Create a Set containing each date that has at least one completed workout.
-  // A Set automatically removes duplicate dates when multiple workouts happen on the same day.
+  // A Set contains each date with at least one workout. Duplicate workouts on
+  // the same date still count as one streak day.
   const completedDates = new Set(
     workoutLog
-      // Get the saved date from every workout.
-      .map((workout) => workout.date)
-      // Remove missing dates so they cannot interfere with the calculation.
+      .map((workout) => normalizeDateString(workout?.date))
       .filter(Boolean)
   );
 
-  // Use the saved weekly schedule to decide which weekdays should count.
-  // If no schedule exists yet, preserve the original daily-streak behavior.
+  // Rest days from a saved schedule do not break a streak. Without a schedule,
+  // every calendar day is considered an expected workout day.
   const validWeekdayIds = new Set([
     'monday', 'tuesday', 'wednesday', 'thursday',
     'friday', 'saturday', 'sunday'
   ]);
   const scheduledDayIds = new Set(
     schedule
-      .map((day) => day.id)
+      .map((day) => String(day?.id || '').toLowerCase())
       .filter((dayId) => validWeekdayIds.has(dayId))
   );
   const hasSchedule = scheduledDayIds.size > 0;
@@ -185,29 +218,19 @@ const calculateStreak = (workoutLog = [], schedule = []) => {
     return scheduledDayIds.has(weekdayId);
   };
 
-  // Start by checking today's local date.
+  // Today is still in progress. If it has no workout yet, begin with the
+  // previous date instead of letting an old upload become the streak anchor.
+  // This is the important guard against a workout from four days ago adding
+  // three artificial days to the streak.
   const currentDate = new Date();
-
-  // Move past rest days until reaching the latest scheduled workout day.
-  while (!isScheduledWorkoutDay(currentDate)) {
+  if (!completedDates.has(toLocalDateStr(currentDate))) {
     currentDate.setDate(currentDate.getDate() - 1);
   }
 
-  // A workout scheduled for today remains pending until today has passed.
-  // Start from the previous day so an active streak is not broken early.
-  if (!completedDates.has(toLocalDateStr(currentDate))) {
-    const scheduledDateIsToday =
-      toLocalDateStr(currentDate) === toLocalDateStr(new Date());
-
-    if (scheduledDateIsToday) {
-      currentDate.setDate(currentDate.getDate() - 1);
-    }
-  }
-
-  // Store the number of consecutive workout days found.
+  // Count only actual completed dates. A date gap stops the streak; elapsed
+  // calendar days are never converted into extra streak points.
   let streak = 0;
 
-  // Count completed scheduled workouts and ignore rest days between them.
   while (true) {
     if (!isScheduledWorkoutDay(currentDate)) {
       currentDate.setDate(currentDate.getDate() - 1);
@@ -245,6 +268,114 @@ function Streak({ workoutLog = [], schedule = [] }) {
         </strong>
       </span>
     </div>
+  );
+}
+
+function WorkoutContributionCalendar({ workoutLog = [] }) {
+  const dailyStats = getDailyWorkoutStats(workoutLog);
+  const today = new Date();
+  const todayString = toLocalDateStr(today);
+  const calendarStart = new Date(today);
+  calendarStart.setDate(calendarStart.getDate() - 364);
+  calendarStart.setDate(calendarStart.getDate() - calendarStart.getDay());
+
+  const calendarEnd = new Date(today);
+  calendarEnd.setDate(calendarEnd.getDate() + (6 - calendarEnd.getDay()));
+
+  const weeks = [];
+  const cursor = new Date(calendarStart);
+
+  while (cursor <= calendarEnd) {
+    const week = [];
+
+    for (let day = 0; day < 7; day += 1) {
+      week.push(new Date(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    weeks.push(week);
+  }
+
+  return (
+    <section className="dashboard-history contribution-calendar-section px-4 pb-4">
+      <div className="dashboard-card contribution-calendar-card rounded-5 p-4">
+        <div className="contribution-calendar__header">
+          <div>
+            <h2 className="text-light section-heading mb-1">Workout consistency</h2>
+            <p className="text-secondary contribution-calendar__description mb-0">
+              Each square represents a day you completed a workout.
+            </p>
+          </div>
+          <div className="contribution-calendar__legend" aria-label="Workout volume legend">
+            <span>Less</span>
+            <span className="contribution-calendar__legend-square" aria-hidden="true" />
+            <span className="contribution-calendar__legend-square is-workout" aria-hidden="true" />
+            <span className="contribution-calendar__legend-square is-high-volume" aria-hidden="true" />
+            <span>20+ sets</span>
+          </div>
+        </div>
+
+        <div className="contribution-calendar__scroll">
+          <div className="contribution-calendar__layout">
+            <div className="contribution-calendar__weekday-labels" aria-hidden="true">
+              {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((label, index) => (
+                <span key={`${label}-${index}`}>{label}</span>
+              ))}
+            </div>
+
+            <div className="contribution-calendar__chart">
+              <div className="contribution-calendar__months" aria-hidden="true">
+                {weeks.map((week, index) => {
+                  const firstDate = week[0];
+                  const showMonth = index === 0 || firstDate.getDate() <= 7;
+
+                  return (
+                    <span className="contribution-calendar__month" key={firstDate.toISOString()}>
+                      {showMonth
+                        ? firstDate.toLocaleDateString('en-US', { month: 'short' })
+                        : ''}
+                    </span>
+                  );
+                })}
+              </div>
+
+              <div className="contribution-calendar__weeks" aria-label="Workout activity for the last year">
+                {weeks.map((week) => (
+                  <div className="contribution-calendar__week" key={week[0].toISOString()}>
+                    {week.map((date) => {
+                      const dateString = toLocalDateStr(date);
+                      const stats = dailyStats[dateString];
+                      const isFuture = dateString > todayString;
+                      const level = isFuture
+                        ? 'is-future'
+                        : stats?.sets >= 20
+                          ? 'is-high-volume'
+                          : stats
+                            ? 'is-workout'
+                            : 'is-empty';
+                      const workoutLabel = stats
+                        ? `${stats.workouts} workout${stats.workouts === 1 ? '' : 's'}, ${stats.sets} set${stats.sets === 1 ? '' : 's'}`
+                        : isFuture
+                          ? 'Future date'
+                          : 'No workout';
+
+                      return (
+                        <span
+                          className={`contribution-calendar__day ${level}`}
+                          key={dateString}
+                          title={`${formatDisplayDate(dateString)}: ${workoutLabel}`}
+                          aria-label={`${formatDisplayDate(dateString)}: ${workoutLabel}`}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -778,7 +909,9 @@ function App() {
 
 
   // Workouts for the selected date
-  const workoutsOnDate = workoutLog.filter(w => w.date === selectedDate);
+  const workoutsOnDate = workoutLog.filter(
+    (workout) => normalizeDateString(workout?.date) === selectedDate
+  );
   // Primary displayed workout (first one on that date, could extend to multiple later)
   const displayWorkout = workoutsOnDate[0] || null;
   const isToday = selectedDate === today;
@@ -798,7 +931,8 @@ function App() {
     const matchesMuscle = muscles.some(
       (muscle) => String(muscle).toLowerCase() === selectedSetsMuscle.toLowerCase()
     );
-    if (!matchesMuscle || !workout.date) return totals;
+    const workoutDate = normalizeDateString(workout?.date);
+    if (!matchesMuscle || !workoutDate) return totals;
 
     const setsForWorkout = (workout.exercises || []).reduce((total, exercise) => {
       const sets = Number(exercise.sets);
@@ -806,7 +940,7 @@ function App() {
     }, 0);
 
     if (setsForWorkout > 0) {
-      totals[workout.date] = (totals[workout.date] || 0) + setsForWorkout;
+      totals[workoutDate] = (totals[workoutDate] || 0) + setsForWorkout;
     }
 
     return totals;
@@ -1208,6 +1342,8 @@ function App() {
                   </div>
                 </section>
               </div>
+
+              <WorkoutContributionCalendar workoutLog={workoutLog} />
 
               {/* ── Workout History ── */}
               <section className="dashboard-history px-4 pb-5">
