@@ -1,3 +1,4 @@
+import { exerciseMuscle } from "./exercises";
 import { useState, useEffect, useRef } from 'react'
 import './App.css'
 import Button from "./Components/btn"
@@ -275,13 +276,23 @@ function Streak({ workoutLog = [], schedule = [] }) {
 
 function WorkoutContributionCalendar({ workoutLog = [] }) {
   const dailyStats = getDailyWorkoutStats(workoutLog);
-  const today = new Date();
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    const refresh = () => setToday(new Date());
+    const timer = setTimeout(refresh, Math.max(0, midnight - Date.now()));
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [today]);
   const todayString = toLocalDateStr(today);
-  const calendarStart = new Date(today);
-  calendarStart.setDate(calendarStart.getDate() - 364);
+  const year = today.getFullYear();
+  const calendarStart = new Date(year, 0, 1);
   calendarStart.setDate(calendarStart.getDate() - calendarStart.getDay());
 
-  const calendarEnd = new Date(today);
+  const calendarEnd = new Date(year, 11, 31);
   calendarEnd.setDate(calendarEnd.getDate() + (6 - calendarEnd.getDay()));
 
   const weeks = [];
@@ -305,7 +316,7 @@ function WorkoutContributionCalendar({ workoutLog = [] }) {
           <div>
             <h2 className="text-light section-heading mb-1">Workout consistency</h2>
             <p className="text-secondary contribution-calendar__description mb-0">
-              Each square represents a day you completed a workout.
+              Each square represents one day in {year}. Blue squares mark workouts.
             </p>
           </div>
           <div className="contribution-calendar__legend" aria-label="Workout volume legend">
@@ -327,25 +338,26 @@ function WorkoutContributionCalendar({ workoutLog = [] }) {
 
             <div className="contribution-calendar__chart">
               <div className="contribution-calendar__months" aria-hidden="true">
-                {weeks.map((week, index) => {
+                {weeks.map((week) => {
                   const firstDate = week[0];
-                  const showMonth = index === 0 || firstDate.getDate() <= 7;
+                  const monthStart = week.find(day => day.getFullYear() === year && day.getDate() === 1);
 
                   return (
                     <span className="contribution-calendar__month" key={firstDate.toISOString()}>
-                      {showMonth
-                        ? firstDate.toLocaleDateString('en-US', { month: 'short' })
+                      {monthStart
+                        ? monthStart.toLocaleDateString('en-US', { month: 'short' })
                         : ''}
                     </span>
                   );
                 })}
               </div>
 
-              <div className="contribution-calendar__weeks" aria-label="Workout activity for the last year">
+              <div className="contribution-calendar__weeks" aria-label={`Workout activity in ${year}`}>
                 {weeks.map((week) => (
                   <div className="contribution-calendar__week" key={week[0].toISOString()}>
                     {week.map((date) => {
                       const dateString = toLocalDateStr(date);
+                      if (date.getFullYear() !== year) return <span key={dateString} aria-hidden="true" />;
                       const stats = dailyStats[dateString];
                       const isFuture = dateString > todayString;
                       const level = isFuture
@@ -398,6 +410,16 @@ const getLocalInquiryData = () => {
   }
 };
 
+function ExerciseNotes({ notes }) {
+  if (!notes?.trim()) return null;
+  return (
+    <details className="small mt-1 text-light" style={{ overflowWrap: "anywhere" }}>
+      <summary className="text-info">Notes</summary>
+      <div style={{ whiteSpace: "pre-wrap" }}>{notes}</div>
+    </details>
+  );
+}
+
 // --- Workout History Card ---
 const WorkoutHistoryCard = ({ workout, onEdit, onDelete }) => {
   const [open, setOpen] = useState(false);
@@ -438,7 +460,10 @@ const WorkoutHistoryCard = ({ workout, onEdit, onDelete }) => {
           <div className="px-3 pt-3 pb-2">
             {workout.exercises?.map((ex, i) => (
               <div key={i} className="workout-history-exercise d-flex justify-content-between align-items-center mb-2">
-                <span className="text-light" style={{ fontSize: 14 }}>{ex.name}</span>
+                <div className="text-light" style={{ fontSize: 14, minWidth: 0 }}>
+                  {ex.name}
+                  <ExerciseNotes notes={ex.notes} />
+                </div>
                 <span className="text-secondary" style={{ fontSize: 12 }}>
                   {[ex.sets && `${ex.sets} sets`, ex.reps && `${ex.reps} reps`, ex.weight && `${ex.weight} lbs`]
                     .filter(Boolean).join(' · ')}
@@ -929,14 +954,11 @@ function App() {
   // Group the saved sets by workout date for the selected muscle, then turn
   // the daily totals into a cumulative line so progress never resets.
   const setsByDate = workoutLog.reduce((totals, workout) => {
-    const muscles = Array.isArray(workout.muscles) ? workout.muscles : [];
-    const matchesMuscle = muscles.some(
-      (muscle) => String(muscle).toLowerCase() === selectedSetsMuscle.toLowerCase()
-    );
     const workoutDate = normalizeDateString(workout?.date);
-    if (!matchesMuscle || !workoutDate) return totals;
+    if (!workoutDate) return totals;
 
     const setsForWorkout = (workout.exercises || []).reduce((total, exercise) => {
+      if (exerciseMuscle(exercise) !== selectedSetsMuscle) return total;
       const sets = Number(exercise.sets);
       return total + (Number.isFinite(sets) && sets > 0 ? sets : 0);
     }, 0);
@@ -1211,6 +1233,7 @@ function App() {
                                   exercise.weight && `@ ${exercise.weight} lbs`
                                   ].filter(Boolean).join(' · ')}
                                 </span>
+                                <ExerciseNotes notes={exercise.notes} />
                               </div>
                             </li>
                           ))}
@@ -1232,7 +1255,7 @@ function App() {
 
                 {/* Weekly Volume Card */}
                 <section className="card-workout dashboard-card rounded-5 p-4">
-                  <h2 className="text-light section-heading">Today's Volume <span className="section-heading__detail">({inquiryData.workoutDaysPerWeek} days)</span></h2>
+                  <h2 className="text-light section-heading">{isToday ? "Today's Volume" : "Volume for " + formatDisplayDate(selectedDate)} <span className="section-heading__detail">({inquiryData.workoutDaysPerWeek} days)</span></h2>
                   {displayWorkout?.exercises?.length > 0 ? (
                     <div className="exercise-table">
                       <table className="table table-dark table-borderless mb-0" style={{ background: 'transparent' }}>
@@ -1305,7 +1328,7 @@ function App() {
                   <h2 className="text-light section-heading">
                     Weight Progress{" "}
                     {latestWeightEntry
-                      ? `${latestWeightEntry.weight} lbs as of ${formatDisplayDate(latestWeightEntry.date)}`
+                      ? `${latestWeightEntry.value} lbs as of ${formatDisplayDate(latestWeightEntry.date)}`
                       : "No weight recorded"}
                   </h2>
                   <p className="text-secondary mb-3">
@@ -1420,8 +1443,10 @@ function App() {
                       // Group by date descending
                       Object.entries(
                         workoutLog
-                          .slice(-10)
+                          .map(w => ({ ...w, date: normalizeDateString(w.date) }))
+                          .filter(w => w.date)
                           .sort((a, b) => b.date.localeCompare(a.date))
+                          .slice(0, 10)
                           .reduce((acc, w) => {
                             acc[w.date] = acc[w.date] || [];
                             acc[w.date].push(w);

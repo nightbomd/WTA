@@ -6,6 +6,8 @@ import { db, auth } from "../firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore"
 import { useAppContext } from "../context/AppContext";
 
+import { ALL_EXERCISES, normalizeExerciseSearch, exerciseMuscle } from "../exercises";
+
 // --- Constants ---
 const WORKOUT_TYPES = ["Push", "Pull", "Legs", "Upper", "Lower", "Full Body", "Cardio", "Custom", "Rest"];
 const MUSCLE_TAGS = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Quads", "Hamstrings", "Glutes", "Core", "Calves"];
@@ -14,130 +16,6 @@ const STEPS = [
   { label: "Name & Type", progress: 33 },
   { label: "Exercises", progress: 66 },
   { label: "Review", progress: 100 },
-];
-
-// --- Exercise Search Data ---
-const searchQuery = [
-  {
-    muscle: "Chest",
-    keywords: [
-      "Barbell Bench Press", "Dumbbell Bench Press", "Incline Barbell Bench Press",
-      "Incline Dumbbell Press", "Decline Bench Press", "Close-Grip Bench Press",
-      "Smith Machine Bench Press", "Machine Chest Press", "Floor Press", "Svend Press",
-      "Dumbbell Chest Fly", "Incline Dumbbell Fly", "Cable Chest Fly", "Cable Crossover",
-      "Low-to-High Cable Fly", "High-to-Low Cable Fly", "Pec Deck", "Push-Up",
-      "Wide Push-Up", "Incline Push-Up", "Decline Push-Up", "Archer Push-Up",
-      "Ring Push-Up", "Deficit Push-Up", "Pseudo Planche Push-Up", "Chest Dip"
-    ]
-  },
-  {
-    muscle: "Back",
-    keywords: [
-      "Deadlift", "Barbell Row", "Pendlay Row", "T-Bar Row", "Meadows Row",
-      "Dumbbell Row", "Single-Arm Dumbbell Row", "Chest-Supported Row", "Seal Row",
-      "Machine Row", "Seated Cable Row", "Wide-Grip Cable Row", "Straight-Arm Pulldown",
-      "Lat Pulldown", "Wide-Grip Lat Pulldown", "Close-Grip Lat Pulldown",
-      "Single-Arm Lat Pulldown", "Pullover Machine", "Dumbbell Pullover", "Pull-Up",
-      "Wide-Grip Pull-Up", "Neutral-Grip Pull-Up", "Chin-Up", "Commando Pull-Up",
-      "Archer Pull-Up", "Australian Pull-Up", "Inverted Row", "Ring Row",
-      "Scapular Pull-Up", "Muscle-Up", "Front Lever Hold", "Front Lever Row",
-      "Back Lever Hold", "Skin the Cat"
-    ]
-  },
-  {
-    muscle: "Shoulders",
-    keywords: [
-      "Barbell Overhead Press", "Dumbbell Shoulder Press", "Seated Shoulder Press",
-      "Arnold Press", "Machine Shoulder Press", "Landmine Press", "Push Press",
-      "Behind-the-Neck Press", "Dumbbell Lateral Raise", "Cable Lateral Raise",
-      "Machine Lateral Raise", "Lean-Away Lateral Raise", "Front Raise", "Plate Front Raise",
-      "Upright Row", "Rear Delt Fly", "Reverse Pec Deck", "Face Pull", "Y Raise",
-      "Pike Push-Up", "Elevated Pike Push-Up", "Handstand Push-Up", "Wall Handstand Push-Up",
-      "Handstand Hold", "Planche Lean"
-    ]
-  },
-  {
-    muscle: "Biceps",
-    keywords: [
-      "Barbell Curl", "EZ-Bar Curl", "Dumbbell Curl", "Alternating Dumbbell Curl",
-      "Hammer Curl", "Cross-Body Hammer Curl", "Incline Dumbbell Curl", "Preacher Curl",
-      "Machine Preacher Curl", "Cable Curl", "Bayesian Cable Curl", "Concentration Curl",
-      "Spider Curl", "Drag Curl", "Reverse Curl", "Zottman Curl", "Waiter Curl",
-      "Ring Biceps Curl", "Bodyweight Biceps Curl"
-    ]
-  },
-  {
-    muscle: "Triceps",
-    keywords: [
-      "Cable Triceps Pushdown", "Rope Triceps Pushdown", "Reverse-Grip Pushdown",
-      "Overhead Cable Triceps Extension", "Dumbbell Overhead Triceps Extension",
-      "EZ-Bar Skull Crusher", "Dumbbell Skull Crusher", "JM Press", "Triceps Kickback",
-      "Single-Arm Cable Extension", "Bench Dip", "Parallel Bar Dip", "Ring Dip",
-      "Straight-Bar Dip", "Diamond Push-Up", "Close-Grip Push-Up", "Sphinx Push-Up",
-      "Bodyweight Triceps Extension", "Korean Dip"
-    ]
-  },
-  {
-    muscle: "Quads",
-    keywords: [
-      "Back Squat", "Front Squat", "High-Bar Squat", "Safety Bar Squat", "Box Squat",
-      "Goblet Squat", "Hack Squat", "Pendulum Squat", "Smith Machine Squat",
-      "Leg Press", "Single-Leg Press", "Leg Extension", "Walking Lunge", "Forward Lunge",
-      "Reverse Lunge", "Lateral Lunge", "Bulgarian Split Squat", "Step-Up",
-      "Cyclist Squat", "Sissy Squat", "Spanish Squat", "Pistol Squat", "Assisted Pistol Squat",
-      "Shrimp Squat", "Jump Squat", "Wall Sit", "Reverse Nordic Curl"
-    ]
-  },
-  {
-    muscle: "Hamstrings",
-    keywords: [
-      "Romanian Deadlift", "Dumbbell Romanian Deadlift", "Single-Leg Romanian Deadlift",
-      "Stiff-Leg Deadlift", "Good Morning", "Seated Leg Curl", "Lying Leg Curl",
-      "Standing Leg Curl", "Single-Leg Curl", "Nordic Hamstring Curl", "Assisted Nordic Curl",
-      "Glute-Ham Raise", "Cable Pull-Through", "Kettlebell Swing", "Hamstring Walkout",
-      "Slider Leg Curl", "Stability Ball Leg Curl"
-    ]
-  },
-  {
-    muscle: "Glutes",
-    keywords: [
-      "Barbell Hip Thrust", "Dumbbell Hip Thrust", "Single-Leg Hip Thrust", "Glute Bridge",
-      "Single-Leg Glute Bridge", "Frog Pump", "Cable Glute Kickback", "Donkey Kick",
-      "Fire Hydrant", "Hip Abduction Machine", "Cable Hip Abduction", "Banded Lateral Walk",
-      "Sumo Deadlift", "Sumo Squat", "Curtsy Lunge", "Glute-Biased Back Extension",
-      "Reverse Hyperextension", "Step-Up", "B-Stance Hip Thrust"
-    ]
-  },
-  {
-    muscle: "Core",
-    keywords: [
-      "Crunch", "Reverse Crunch", "Bicycle Crunch", "Cable Crunch", "Decline Sit-Up",
-      "V-Up", "Tuck-Up", "Toe Touch", "Dead Bug", "Bird Dog", "Mountain Climber",
-      "Plank", "Side Plank", "RKC Plank", "Body Saw", "Hollow Body Hold", "Hollow Rock",
-      "Ab Wheel Rollout", "Barbell Rollout", "Pallof Press", "Russian Twist", "Wood Chop",
-      "Hanging Knee Raise", "Hanging Leg Raise", "Captain's Chair Leg Raise", "Toes-to-Bar",
-      "L-Sit", "Tuck L-Sit", "Dragon Flag", "Windshield Wiper", "Human Flag",
-      "Front Lever Raise", "Bear Crawl", "Farmer Carry", "Suitcase Carry"
-    ]
-  },
-  {
-    muscle: "Calves",
-    keywords: [
-      "Standing Calf Raise", "Seated Calf Raise", "Single-Leg Calf Raise",
-      "Donkey Calf Raise", "Leg Press Calf Raise", "Smith Machine Calf Raise",
-      "Calf Press", "Tibialis Raise", "Single-Leg Tibialis Raise", "Pogo Jump",
-      "Jump Rope Calf Raise"
-    ]
-  },
-  {
-    muscle: "Cardio",
-    keywords: [
-      "Running", "Walking", "Incline Treadmill Walk", "Cycling", "Stationary Bike",
-      "Rowing Machine", "Stair Climber", "Elliptical", "Jump Rope", "Battle Ropes",
-      "Sled Push", "Sled Pull", "Burpees", "Jumping Jacks", "High Knees",
-      "Box Jumps", "Broad Jumps", "Shuttle Runs", "Hill Sprints", "Swimming"
-    ]
-  },
 ];
 
 const WORKOUT_TYPE_MUSCLES = {
@@ -150,11 +28,6 @@ const WORKOUT_TYPE_MUSCLES = {
   Cardio: ["Cardio"],
   Custom: [...MUSCLE_TAGS, "Cardio"],
 };
-
-// Flatten into {name, muscle} for quick lookup
-const ALL_EXERCISES = searchQuery.flatMap(({ muscle, keywords }) =>
-  keywords.map(name => ({ name, muscle }))
-);
 
 // Common shortcuts users may type instead of the full exercise wording.
 // The search keeps the original query too, so normal full-name searches still work.
@@ -175,13 +48,6 @@ const EXERCISE_SEARCH_ALIASES = {
   bis: "biceps",
   hams: "hamstrings",
 };
-
-const normalizeExerciseSearch = (value = "") =>
-  value
-    .toLowerCase()
-    .replace(/[\u2010-\u2015_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 
 const getExerciseSearchForms = (value = "") => {
   const normalized = normalizeExerciseSearch(value);
@@ -370,6 +236,14 @@ const ExerciseCard = ({ exercise, onUpdate, onRemove }) => {
       </div>
       {open && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+          <label style={{ ...S.label, gridColumn: "1 / -1" }}>
+            Primary muscle
+            <select style={S.input} value={exerciseMuscle(exercise)}
+              onChange={event => onUpdate({ ...exercise, muscle: event.target.value })}>
+              <option value="">Unassigned (excluded from muscle chart)</option>
+              {[...MUSCLE_TAGS, "Cardio"].map(m => <option key={m}>{m}</option>)}
+            </select>
+          </label>
           {[
             { key: "sets", label: "Sets", placeholder: "4" },
             { key: "reps", label: "Reps", placeholder: "10" },
@@ -407,7 +281,7 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
   const pickerRef = useRef(null);
   const allowedMuscles = WORKOUT_TYPE_MUSCLES[workoutType] || MUSCLE_TAGS;
   const availableExercises = ALL_EXERCISES.filter(ex =>
-    allowedMuscles.includes(ex.muscle)
+    allowedMuscles.includes(ex.muscle) || (workoutType === "Pull" && ex.name === "Face Pulls")
   );
 
   useEffect(() => {
@@ -434,7 +308,7 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
       const matchesSearch = exerciseMatchesSearch(ex.name, val);
 
       const isAlreadyAdded = exercises.some(
-        (addedEx) => addedEx.name.toLowerCase() === ex.name.toLowerCase()
+        (addedEx) => normalizeExerciseSearch(addedEx.name) === normalizeExerciseSearch(ex.name)
       );
 
       return matchesSearch && !isAlreadyAdded;
@@ -457,7 +331,7 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
 
   const commitExercise = (name) => {
     if (!name.trim()) return;
-    onUpdate([...exercises, { id: Date.now(), name: name.trim(), sets: "", reps: "", weight: "", notes: "" }]);
+    onUpdate([...exercises, { id: Date.now(), name: name.trim(), muscle: exerciseMuscle({ name }), sets: "", reps: "", weight: "", notes: "" }]);
     setQuery(""); setSuggestions([]); setShowAdd(false); setHighlightIdx(-1);
   };
 
