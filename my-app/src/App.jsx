@@ -877,7 +877,7 @@ function App() {
     date: today,
   }
   // Validate before saving
-  if (!/^\d{1,3}$/.test(weight) || Number(weight) <= 0) {
+  if (!/^\d{1,3}(?:\.\d+)?$/.test(weight) || Number(weight) <= 0) {
     console.error("Please enter a valid weight.");
     return;
   }
@@ -1348,15 +1348,15 @@ function App() {
                         id="weight-entry-input"
                         className="form-control weight-entry__input"
                         type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={3}
+                        inputMode="decimal"
+                        pattern="[0-9]{1,3}([.][0-9]+)?"
+                        required
                         value={initWeight}
                         placeholder="Enter weight"
                         onChange={(event) => {
-                          const newWeight = event.target.value;
+                          const newWeight = event.target.value.replace(",", ".");
 
-                          if (/^\d{0,3}$/.test(newWeight)) {
+                          if (/^\d{0,3}(?:\.\d*)?$/.test(newWeight)) {
                             setInitWeight(newWeight);
                           }
                         }}
