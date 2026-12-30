@@ -4,6 +4,7 @@ import Icon from './icon'
 import Button from './btn'
 import { db, auth } from "../firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore"
+import { useAppContext } from "../context/AppContext";
 
 // --- Constants ---
 const WORKOUT_TYPES = ["Push", "Pull", "Legs", "Upper", "Lower", "Full Body", "Cardio", "Custom", "Rest"];
@@ -595,7 +596,13 @@ const StepReview = ({ data, exercises, isEditing }) => (
 );
 
 // --- Main ---
-export default function CreateWorkout({ isLoadingWorkout, initialData, onSave, onCancel }) {
+export default function CreateWorkout() {
+  const {
+    isLoadingWorkout,
+    editingWorkout: initialData,
+    handleSave: onSave,
+    handleCancel: onCancel,
+  } = useAppContext();
   const isEditing = !!initialData;
   const contentRef = useRef(null);
 

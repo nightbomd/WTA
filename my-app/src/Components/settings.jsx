@@ -10,19 +10,22 @@ import {
 import { httpsCallable } from "firebase/functions";
 import { auth, functions } from "../firebase";
 import { disableNotifications } from "../notifications";
+import { useAppContext } from "../context/AppContext";
 
 
-export default function Settings({
-    onBack,
-    onSignOut,
-    user,
-    onAccountDeleted,
-    notificationsEnabled = true,
-    notificationTime = "18:00",
-    onNotificationToggle,
-    onNotificationTimeChange,
-    onTestNotification,
-}) {
+export default function Settings() {
+    const {
+        user,
+        setShowSettings,
+        setActiveNavItem,
+        handleSignOut: onSignOut,
+        handleAccountDeleted: onAccountDeleted,
+        notificationsEnabled = true,
+        notificationTime = "18:00",
+        handleNotificationToggle: onNotificationToggle,
+        handleNotificationTimeChange: onNotificationTimeChange,
+        handleTestNotification: onTestNotification,
+    } = useAppContext();
     const [isDeleting, setIsDeleting] = useState(false);
     const [localNotificationsEnabled, setLocalNotificationsEnabled] = useState(
         Boolean(notificationsEnabled)
@@ -131,7 +134,10 @@ export default function Settings({
             <button
                 type="button"
                 className="profile-back-button"
-                onClick={onBack}
+                onClick={() => {
+                    setShowSettings(false);
+                    setActiveNavItem("Home");
+                }}
             >
                 <Icon name="arrow-left" size={18} />
                 Back

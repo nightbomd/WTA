@@ -4,6 +4,7 @@ import ProgressBar from './progressBar';
 import { auth, db } from "../firebase.js";
 import { doc, setDoc } from "firebase/firestore";
 import { scheduleWorkoutReminders } from "../notifications";
+import { useAppContext } from "../context/AppContext";
 
 const steps = [
     {
@@ -42,13 +43,15 @@ const steps = [
     }
 ]
 
-export function MakeNewSchedule({
-    onBack,
-    schedule,
-    setSchedule,
-    notificationsEnabled = true,
-    notificationTime = "18:00",
-}) {
+export function MakeNewSchedule() {
+    const {
+        schedule,
+        setSchedule,
+        setShowMakeSchedule,
+        notificationsEnabled = true,
+        notificationTime = "18:00",
+    } = useAppContext();
+    const onBack = () => setShowMakeSchedule(false);
     const [step, setStep] = useState(0);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);

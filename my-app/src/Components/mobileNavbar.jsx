@@ -1,3 +1,4 @@
+import { useAppContext } from "../context/AppContext";
 import Icon from "./icon";
 
 const navItems = [
@@ -7,7 +8,14 @@ const navItems = [
   { label: "Settings", icon: "nav-settings" },
 ];
 
-export default function MobileNavbar({ onHomeClick, onProfileClick, onStatsClick, onSettingsClick, activeItem = "Home" }) {
+export default function MobileNavbar() {
+  const {
+    handleHomeClick: onHomeClick,
+    handleProfileClick: onProfileClick,
+    handleStatsClick: onStatsClick,
+    handleSettingsClick: onSettingsClick,
+    activeNavItem: activeItem = "Home",
+  } = useAppContext();
   return (
     <nav className="mobile-navbar" aria-label="Mobile navigation">
       {navItems.map((item) => {

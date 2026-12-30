@@ -1,4 +1,5 @@
 import Button from "./btn";
+import { useAppContext } from "../context/AppContext";
 
 const splitNames = {
     push: "Push (Chest, Shoulders, Triceps)",
@@ -7,7 +8,8 @@ const splitNames = {
     fullBody: "Full Body",
 };
 
-export function ScheduleCard({ schedule = [], onMakeSchedule }) {
+export function ScheduleCard() {
+    const { schedule = [], setShowMakeSchedule } = useAppContext();
     const today = new Date()
         .toLocaleDateString("en-US", { weekday: "long" })
         .toLowerCase();
@@ -45,7 +47,7 @@ export function ScheduleCard({ schedule = [], onMakeSchedule }) {
             <Button
                 text={schedule.length === 0 ? "Make Schedule" : "Edit Schedule"}
                 className="schedule-card-action mt-3"
-                onClick={onMakeSchedule}
+                onClick={() => setShowMakeSchedule(true)}
             />
         </section>
     )

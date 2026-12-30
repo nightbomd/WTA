@@ -9,6 +9,8 @@ import MobileNavbar from "./Components/mobileNavbar"
 import DataStats from "./Components/dataStats"
 import Settings from "./Components/settings";
 import ProgressChart from "./Components/progressChart";
+import ErrorBoundary from "./Components/ErrorBoundary";
+import { AppProvider } from "./context/AppContext";
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { auth, db } from "./firebase.js";
 import { deleteField, doc, getDoc, setDoc } from "firebase/firestore";
@@ -975,26 +977,88 @@ function App() {
   const shouldShowMainLoad =
     !authChecked || Boolean(user && (loading || workoutsLoadedForUser !== user.uid));
 
+  const appContextValue = {
+    user,
+    setUser,
+    inquiryData,
+    setInquiryData,
+    isRegistered,
+    setIsRegistering,
+    workoutLog,
+    setWorkoutLog,
+    schedule,
+    setSchedule,
+    editingWorkout,
+    isLoadingWorkout,
+    setIsLoadingWorkout,
+    setEditingWorkout,
+    selectedDate,
+    setSelectedDate,
+    showProfile,
+    setShowProfile,
+    showSettings,
+    setShowSettings,
+    showMakeSchedule,
+    setShowMakeSchedule,
+    openSignUp,
+    setOpenSignUp,
+    notificationsEnabled,
+    notificationTime,
+    activeNavItem,
+    setActiveNavItem,
+    handleContinueWithoutAccount,
+    handleSignedIn,
+    handleSignOut,
+    handleAccountDeleted,
+    handleNotificationToggle,
+    handleNotificationTimeChange,
+    handleTestNotification,
+    handleSave,
+    handleCancel,
+    handleHomeClick,
+    handleStatsClick,
+    handleSettingsClick,
+    handleProfileClick: () => {
+      setActiveNavItem("Profile");
+      setShouldScrollStat(false);
+      setShowSettings(false);
+      setShowMakeSchedule(false);
+      setShowProfile(true);
+    },
+  };
+
   // Briefly cover authentication resolution so returning users never see the
   // sign-up screen, then keep the loader visible while their homepage data loads.
   // Once Firebase confirms there is no user, show sign-up without the timed delay.
   if (shouldShowMainLoad) {
-    return <MainLoad fade={!isResolvingSession && fade} />;
+    return (
+      <AppProvider value={appContextValue}>
+        <ErrorBoundary name="the loading screen">
+          <MainLoad fade={!isResolvingSession && fade} />
+        </ErrorBoundary>
+      </AppProvider>
+    );
   }
 
   if (!isRegistered && (user || !openSignUp)) {
-    return <Inquiry setIsRegistering={setIsRegistering} setInquiryData={setInquiryData} />;
+    return (
+      <AppProvider value={appContextValue}>
+        <ErrorBoundary name="the inquiry">
+          <Inquiry />
+        </ErrorBoundary>
+      </AppProvider>
+    );
   }
 
   // Show SignUp ONLY if explicitly opened AND user isn't signed in
   if (openSignUp && !user) {
-    return <SignUp
-      setUser={setUser}
-      openSignUp={openSignUp}
-      setOpenSignUp={setOpenSignUp}
-      onContinueWithoutAccount={handleContinueWithoutAccount}
-      onSignedIn={handleSignedIn}
-    />;
+    return (
+      <AppProvider value={appContextValue}>
+        <ErrorBoundary name="sign in">
+          <SignUp />
+        </ErrorBoundary>
+      </AppProvider>
+    );
   }
 
   const latestWeightEntry = allWeightHistoryData.at(-1);
@@ -1008,29 +1072,21 @@ function App() {
   ];
 
   return (
-    <>
+    <AppProvider value={appContextValue}>
+      <ErrorBoundary name="the application">
+      <>
       {showMakeSchedule ? (
-        <MakeNewSchedule
-          schedule={schedule}
-          setSchedule={setSchedule}
-          onBack={() => setShowMakeSchedule(false)}
-          notificationsEnabled={notificationsEnabled}
-          notificationTime={notificationTime}
-        />
+        <ErrorBoundary name="the schedule builder">
+          <MakeNewSchedule />
+        </ErrorBoundary>
       ) : showProfile ? (
-        <DataStats inquiryData={inquiryData} setInquiryData={setInquiryData} onBack={() => { setShowProfile(false); setActiveNavItem("Home"); }} />
+        <ErrorBoundary name="your profile">
+          <DataStats />
+        </ErrorBoundary>
       ) : showSettings ? (
-        <Settings
-          onBack={() => { setShowSettings(false); setActiveNavItem("Home"); }}
-          onSignOut={handleSignOut}
-          user={user}
-          onAccountDeleted={handleAccountDeleted}
-          notificationsEnabled={notificationsEnabled}
-          notificationTime={notificationTime}
-          onNotificationToggle={handleNotificationToggle}
-          onNotificationTimeChange={handleNotificationTimeChange}
-          onTestNotification={handleTestNotification}
-        />
+        <ErrorBoundary name="settings">
+          <Settings />
+        </ErrorBoundary>
       ) : (
         <div ref={dashboardTopRef} style={{ background: 'var(--bg-color)' }} className="container-fluid app-shell">
 
@@ -1172,7 +1228,7 @@ function App() {
                     </div>
                   )}
                 </section>
-                <ScheduleCard  schedule={schedule} onMakeSchedule={() => setShowMakeSchedule(true)} />
+                <ScheduleCard />
 
                 {/* Weekly Volume Card */}
                 <section className="card-workout dashboard-card rounded-5 p-4">
@@ -1398,32 +1454,19 @@ function App() {
       )}
 
       {!isLoadingWorkout && (
-        <MobileNavbar
-          onHomeClick={handleHomeClick}
-          onProfileClick={() => {
-            setActiveNavItem("Profile");
-            setShouldScrollStat(false);
-            setShowSettings(false);
-            setShowMakeSchedule(false);
-            setShowProfile(true);
-          }}
-          onStatsClick={handleStatsClick}
-          onSettingsClick={handleSettingsClick}
-          activeItem={activeNavItem}
-        />
+        <MobileNavbar />
       )}
 
       {/* ── CreateWorkout overlay ── */}
       {isLoadingWorkout && (
-        <CreateWorkout
-          isLoadingWorkout={isLoadingWorkout}
-          initialData={editingWorkout}
-          onSave={handleSave}
-          onCancel={handleCancel}
-        />
+        <ErrorBoundary name="the workout editor">
+          <CreateWorkout />
+        </ErrorBoundary>
       )}
 
-    </>
+      </>
+      </ErrorBoundary>
+    </AppProvider>
   );
 }
 

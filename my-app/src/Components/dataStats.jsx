@@ -3,6 +3,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase.js";
 import Icon from "./icon";
 import Button from "./btn";
+import { useAppContext } from "../context/AppContext";
 
 const displayValue = (value, suffix = "") => {
   if (Array.isArray(value)) {
@@ -12,7 +13,8 @@ const displayValue = (value, suffix = "") => {
   return value ? `${value}${suffix}` : "Not provided";
 };
 
-function DataStats({ inquiryData = {}, setInquiryData, onBack }) {
+function DataStats() {
+  const { inquiryData = {}, setInquiryData, setShowProfile, setActiveNavItem } = useAppContext();
   const [editValue, setEditValue] = useState("");
   const [editingKey, setEditingKey] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -147,7 +149,10 @@ function DataStats({ inquiryData = {}, setInquiryData, onBack }) {
       <button
         type="button"
         className="profile-back-button"
-        onClick={onBack}
+        onClick={() => {
+          setShowProfile(false);
+          setActiveNavItem("Home");
+        }}
       >
         <Icon name="arrow-left" size={18} />
         Back

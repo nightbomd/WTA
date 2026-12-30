@@ -1,8 +1,15 @@
 import { useState } from "react";
 import { auth } from "../firebase.js";
 import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { useAppContext } from "../context/AppContext";
 
-export default function SignUp({ openSignUp, setOpenSignUp, setUser, onContinueWithoutAccount, onSignedIn }) {
+export default function SignUp() {
+    const {
+        setOpenSignUp,
+        setUser,
+        handleContinueWithoutAccount: onContinueWithoutAccount,
+        handleSignedIn: onSignedIn,
+    } = useAppContext();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [errorMessage, setErrorMessage] = useState("");

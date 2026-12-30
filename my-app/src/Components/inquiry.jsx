@@ -4,6 +4,7 @@ import Button from "./btn";
 import { db, auth } from "../firebase"
 import { doc, setDoc } from "firebase/firestore";
 import Icon from "./icon";
+import { useAppContext } from "../context/AppContext";
 
 const user = auth.currentUser;
 
@@ -155,7 +156,8 @@ function OptionCards({ options, selected, setSelected }) {
   );
 }
 
-export default function Inquiry({ setIsRegistering, setInquiryData }) {
+export default function Inquiry() {
+  const { setIsRegistering, setInquiryData } = useAppContext();
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
     // These options are visibly selected when the inquiry opens, so keep them
