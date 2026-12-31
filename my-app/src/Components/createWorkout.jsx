@@ -6,7 +6,7 @@ import { db, auth } from "../firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore"
 import { useAppContext } from "../context/AppContext";
 
-import { ALL_EXERCISES, normalizeExerciseSearch, exerciseMuscle } from "../exercises";
+import { ALL_EXERCISES, normalizeExerciseSearch, exerciseMuscle, isCardio, exerciseSummary } from "../exercises";
 
 // --- Constants ---
 const WORKOUT_TYPES = ["Push", "Pull", "Legs", "Upper", "Lower", "Full Body", "Cardio", "Custom", "Rest"];
@@ -217,7 +217,7 @@ const StepNameType = ({ data, onChange }) => {
 // --- Exercise Card ---
 const ExerciseCard = ({ exercise, onUpdate, onRemove }) => {
   const [open, setOpen] = useState(true);
-  const [changeBodyBuildToCardio, setChangeBodyBuildToCardio] = useState(false);
+  const cardio = isCardio(exercise);
   return (
     <div style={S.card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: open ? 14 : 0 }}>
@@ -225,7 +225,7 @@ const ExerciseCard = ({ exercise, onUpdate, onRemove }) => {
           <div style={{ fontWeight: 700, fontSize: 15, color: "#f0f0f0" }}>{exercise.name}</div>
           {!open && (
             <div style={{ fontSize: 12, color: "#666", marginTop: 2 }}>
-              {exercise.sets} sets · {exercise.reps} reps · {exercise.weight ? exercise.weight + " lbs" : "Bodyweight"}
+              {exerciseSummary(exercise)}
             </div>
           )}
         </div>
@@ -236,6 +236,33 @@ const ExerciseCard = ({ exercise, onUpdate, onRemove }) => {
       </div>
       {open && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+          {cardio ? (
+            <>
+              <label style={{ ...S.label, color: "#bbb" }}>Minutes
+                <input style={S.input} type="number" min="0" step="any" inputMode="decimal"
+                  placeholder="30" value={exercise.minutes}
+                  onChange={e => onUpdate({ ...exercise, minutes: e.target.value })} />
+              </label>
+              <label style={{ ...S.label, color: "#bbb" }}>Distance
+                <input style={S.input} type="number" min="0" step="any" inputMode="decimal"
+                  placeholder="Optional" value={exercise.distance}
+                  onChange={e => onUpdate({ ...exercise, distance: e.target.value })} />
+              </label>
+              <label style={{ ...S.label, color: "#bbb" }}>Unit
+                <select style={S.input} value={exercise.unit}
+                  onChange={e => onUpdate({ ...exercise, unit: e.target.value })}>
+                  <option value="mi">mi</option>
+                  <option value="km">km</option>
+                </select>
+              </label>
+              {!validCardio(exercise) && (
+                <small style={{ gridColumn: "1 / -1", color: "#f8bd81" }}>
+                  Enter positive minutes and leave distance blank or enter a positive distance.
+                </small>
+              )}
+            </>
+          ) : (
+          <>
           <label style={{ ...S.label, gridColumn: "1 / -1" }}>
             Primary muscle
             <select style={S.input} value={exerciseMuscle(exercise)}
@@ -258,6 +285,8 @@ const ExerciseCard = ({ exercise, onUpdate, onRemove }) => {
               />
             </div>
           ))}
+          </>
+          )}
           <div style={{ gridColumn: "1 / -1" }}>
             <label htmlFor={`exercise-${exercise.id}-notes`} style={{ fontSize: 11, color: "#777", marginBottom: 5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", display: "block" }}>Notes</label>
             <input id={`exercise-${exercise.id}-notes`} type="text" placeholder="Optional note..."
@@ -273,15 +302,19 @@ const ExerciseCard = ({ exercise, onUpdate, onRemove }) => {
 };
 
 // --- Step 2: Exercises ---
-const StepExercises = ({ exercises, onUpdate, workoutType }) => {
+const validCardio = ex => Number(ex.minutes) > 0 && (!ex.distance || Number(ex.distance) > 0);
+
+const ExerciseSection = ({ exercises, onUpdate, workoutType, cardio = false }) => {
   const [query, setQuery] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [highlightIdx, setHighlightIdx] = useState(-1);
   const pickerRef = useRef(null);
   const allowedMuscles = WORKOUT_TYPE_MUSCLES[workoutType] || MUSCLE_TAGS;
+  const suggestionsId = cardio ? "cardio-suggestions" : "exercise-suggestions";
   const availableExercises = ALL_EXERCISES.filter(ex =>
-    allowedMuscles.includes(ex.muscle) || (workoutType === "Pull" && ex.name === "Face Pulls")
+    ex.muscle === "Cardio" ? cardio : !cardio && (
+    allowedMuscles.includes(ex.muscle) || (workoutType === "Pull" && ex.name === "Face Pulls"))
   );
 
   useEffect(() => {
@@ -331,7 +364,11 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
 
   const commitExercise = (name) => {
     if (!name.trim()) return;
-    onUpdate([...exercises, { id: Date.now(), name: name.trim(), muscle: exerciseMuscle({ name }), sets: "", reps: "", weight: "", notes: "" }]);
+    const muscle = exerciseMuscle({ name });
+    const fields = cardio || muscle === "Cardio"
+      ? { kind: "cardio", muscle: "Cardio", minutes: "", distance: "", unit: "mi" }
+      : { muscle, sets: "", reps: "", weight: "" };
+    onUpdate([...exercises, { id: Date.now(), name: name.trim(), notes: "", ...fields }]);
     setQuery(""); setSuggestions([]); setShowAdd(false); setHighlightIdx(-1);
   };
 
@@ -352,14 +389,8 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {exercises.length === 0 && !showAdd && (
-        <div style={{ textAlign: "center", padding: "32px 0", color: "#444" }}>
-          <div style={{ fontSize: 36, marginBottom: 10 }}><Icon name="dumbbell" size={36} /></div>
-          <div style={{ fontSize: 14 }}>No exercises yet.</div>
-          <div style={{ fontSize: 13, marginTop: 4 }}>Tap below to add one.</div>
-        </div>
-      )}
-      {exercises.map((ex, i) => (
+      <h3 style={{ fontSize: 17, color: "#f0f0f0", margin: 0 }}>{cardio ? "Cardio" : "Strength"}</h3>
+      {exercises.map((ex, i) => isCardio(ex) === cardio && (
         <ExerciseCard key={ex.id} exercise={ex}
           onUpdate={updated => onUpdate(exercises.map((e, idx) => idx === i ? updated : e))}
           onRemove={() => onUpdate(exercises.filter((_, idx) => idx !== i))}
@@ -369,10 +400,10 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
         <div ref={pickerRef} style={{ position: "relative" }}>
           <div className="exercise-picker-row" style={{ display: "flex", gap: 8 }}>
             <input
-              type="text" placeholder="Search exercises..."
-              aria-label="Search exercises"
+              type="text" placeholder={cardio ? "Search cardio..." : "Search exercises..."}
+              aria-label={cardio ? "Search cardio" : "Search exercises"}
               aria-expanded={suggestions.length > 0}
-              aria-controls="exercise-suggestions"
+              aria-controls={suggestionsId}
               value={query}
               onChange={e => handleQueryChange(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -383,8 +414,8 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
             <button type="button" onClick={() => { setShowAdd(false); setQuery(""); setSuggestions([]); }} style={S.ghostBtn} aria-label="Cancel adding exercise"><Icon name="close" size={14} /></button>
           </div>
           {suggestions.length > 0 && (
-            <div id="exercise-suggestions" role="listbox" aria-label="Exercise suggestions" style={{
-              position: "absolute", top: "calc(100% + 6px)", left: 0,
+            <div id={suggestionsId} role="listbox" aria-label="Exercise suggestions" style={{
+              marginTop: 6,
               right: 0, background: "#1a1a1a",
               border: "1.5px solid #2a2a2a", borderRadius: 12,
               maxHeight: 280, overflowX: "hidden", overflowY: "auto", zIndex: 50,
@@ -426,7 +457,7 @@ const StepExercises = ({ exercises, onUpdate, workoutType }) => {
           )}
         </div>
       ) : (
-        <button type="button" onClick={handleOpenAdd} style={S.addExerciseBtn}>+ Add Exercise</button>
+        <button type="button" onClick={handleOpenAdd} style={S.addExerciseBtn}>{cardio ? "+ Add Cardio" : "+ Add Exercise"}</button>
       )}
     </div>
   );
@@ -455,6 +486,7 @@ const StepReview = ({ data, exercises, isEditing }) => (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontWeight: 600, fontSize: 15, color: "#f0f0f0" }}>{ex.name}</div>
           <div style={{ display: "flex", gap: 12 }}>
+            {isCardio(ex) && <span style={S.statChip}>{exerciseSummary(ex)}</span>}
             {ex.sets && <span style={S.statChip}>{ex.sets} sets</span>}
             {ex.reps && <span style={S.statChip}>{ex.reps} reps</span>}
             {ex.weight && <span style={{ ...S.statChip, color: "#3b82f6" }}>{ex.weight} lbs</span>}
@@ -550,7 +582,7 @@ export default function CreateWorkout() {
 
   const canNext = () => {
     if (step === 0) return workoutData.name.trim().length > 0 && workoutData.type;
-    if (step === 1) return exercises.length > 0;
+    if (step === 1) return exercises.length > 0 && exercises.every(ex => !isCardio(ex) || validCardio(ex));
     return true;
   };
 
@@ -640,11 +672,12 @@ export default function CreateWorkout() {
       }}>
         {step === 0 && <StepNameType data={workoutData} onChange={setWorkoutData} />}
         {step === 1 && (
-          <StepExercises
-            exercises={exercises}
-            onUpdate={setExercises}
-            workoutType={workoutData.type}
-          />
+          <div style={{ display: "grid", gap: 24 }}>
+            {(workoutData.type !== "Cardio" || exercises.some(ex => !isCardio(ex))) && (
+              <ExerciseSection exercises={exercises} onUpdate={setExercises} workoutType={workoutData.type} />
+            )}
+            <ExerciseSection cardio exercises={exercises} onUpdate={setExercises} workoutType={workoutData.type} />
+          </div>
         )}
         {step === 2 && <StepReview data={workoutData} exercises={exercises} isEditing={isEditing} />}
       </div>

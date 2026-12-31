@@ -1,4 +1,5 @@
-import { exerciseMuscle } from "./exercises";
+import CardioProgress from "./Components/CardioProgress";
+import { exerciseMuscle, isCardio, exerciseSummary } from "./exercises";
 import { useState, useEffect, useRef } from 'react'
 import './App.css'
 import Button from "./Components/btn"
@@ -102,7 +103,6 @@ const MUSCLE_OPTIONS = [
   "Glutes",
   "Core",
   "Calves",
-  "Cardio",
 ];
 
 const INQUIRY_OPTION_LABELS = {
@@ -465,8 +465,7 @@ const WorkoutHistoryCard = ({ workout, onEdit, onDelete }) => {
                   <ExerciseNotes notes={ex.notes} />
                 </div>
                 <span className="text-secondary" style={{ fontSize: 12 }}>
-                  {[ex.sets && `${ex.sets} sets`, ex.reps && `${ex.reps} reps`, ex.weight && `${ex.weight} lbs`]
-                    .filter(Boolean).join(' · ')}
+                  {exerciseSummary(ex)}
                 </span>
               </div>
             ))}
@@ -941,6 +940,8 @@ function App() {
   );
   // Primary displayed workout (first one on that date, could extend to multiple later)
   const displayWorkout = workoutsOnDate[0] || null;
+  const strengthEntries = displayWorkout?.exercises?.filter(ex => !isCardio(ex)) || [];
+  const cardioEntries = displayWorkout?.exercises?.filter(isCardio) || [];
   const isToday = selectedDate === today;
 
   const allWeightHistoryData = getWeightHistoryData(inquiryData.weightHistory);
@@ -1228,10 +1229,7 @@ function App() {
                               <div className="d-flex flex-column">
                                 <span className="today-exercise-name">{exercise.name}</span>
                                 <span className="today-exercise-details">
-                                  {[exercise.sets && `${exercise.sets} sets`,
-                                  exercise.reps && `${exercise.reps} reps`,
-                                  exercise.weight && `@ ${exercise.weight} lbs`
-                                  ].filter(Boolean).join(' · ')}
+                                  {exerciseSummary(exercise)}
                                 </span>
                                 <ExerciseNotes notes={exercise.notes} />
                               </div>
@@ -1258,7 +1256,7 @@ function App() {
                   <h2 className="text-light section-heading">{isToday ? "Today's Volume" : "Volume for " + formatDisplayDate(selectedDate)} <span className="section-heading__detail">({inquiryData.workoutDaysPerWeek} days)</span></h2>
                   {displayWorkout?.exercises?.length > 0 ? (
                     <div className="exercise-table">
-                      <table className="table table-dark table-borderless mb-0" style={{ background: 'transparent' }}>
+                      {strengthEntries.length > 0 && <table className="table table-dark table-borderless mb-0" style={{ background: 'transparent' }}>
                         <caption className="visually-hidden">Exercises logged for {formatDisplayDate(selectedDate)}</caption>
                         <thead>
                           <tr style={{ borderBottom: '1px solid #222' }}>
@@ -1269,7 +1267,7 @@ function App() {
                           </tr>
                         </thead>
                         <tbody>
-                          {displayWorkout.exercises.map((exercise, idx) => (
+                          {strengthEntries.map((exercise, idx) => (
                             <tr key={idx} style={{ borderBottom: '1px solid #1a1a1a' }}>
                               <td style={{ color: '#e0e0e0' }}>{exercise.name}</td>
                               <td style={{ color: '#e0e0e0' }}>{exercise.sets || '—'}</td>
@@ -1280,7 +1278,21 @@ function App() {
                             </tr>
                           ))}
                         </tbody>
-                      </table>
+                      </table>}
+                      {cardioEntries.length > 0 && (
+                        <table className="table table-dark table-borderless mb-0">
+                          <thead><tr><th>Cardio</th><th>Time</th><th>Distance</th></tr></thead>
+                          <tbody>
+                            {cardioEntries.map(ex => (
+                              <tr key={ex.id}>
+                                <td>{ex.name}</td>
+                                <td>{ex.minutes} min</td>
+                                <td>{ex.distance ? ex.distance + " " + ex.unit : "-"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
                     </div>
                   ) : (
                     <p className="dashboard-empty-state text-secondary mb-0">No workout data for this date.</p>
@@ -1318,6 +1330,7 @@ function App() {
                       {setsProgressMessage}
                     </p>
                   </div>
+                  <CardioProgress workoutLog={workoutLog} normalizeDate={normalizeDateString} />
                 </section>
               </div>
 

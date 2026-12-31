@@ -10,7 +10,7 @@ const formatChartDate = (dateString) => {
 
 const formatChartValue = (value) => {
   const number = Number(value);
-  return Number.isInteger(number) ? String(number) : number.toFixed(1);
+  return Number.isInteger(number) ? String(number) : String(Number(number.toFixed(2)));
 };
 
 export default function ProgressChart({
@@ -40,7 +40,7 @@ export default function ProgressChart({
   const minimum = Math.min(...values);
   const maximum = Math.max(...values);
   const range = maximum - minimum;
-  const chartMinimum = range === 0 ? minimum - 1 : minimum - range * 0.1;
+  const chartMinimum = Math.max(0, range === 0 ? minimum - 1 : minimum - range * 0.1);
   const chartMaximum = range === 0 ? maximum + 1 : maximum + range * 0.1;
   const chartRange = chartMaximum - chartMinimum;
   const getX = (index) => (

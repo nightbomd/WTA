@@ -143,3 +143,12 @@ const musclesByName = new Map(ALL_EXERCISES.map(({ name, muscle }) =>
 export function exerciseMuscle(exercise) {
   return exercise?.muscle || musclesByName.get(normalizeExerciseSearch(exercise?.name || "")) || "";
 }
+
+export const isCardio = exercise => exercise?.kind === "cardio";
+
+export function exerciseSummary(ex) {
+  const metrics = isCardio(ex)
+    ? [ex.minutes && `${ex.minutes} min`, ex.distance && `${ex.distance} ${ex.unit}`]
+    : [ex.sets && `${ex.sets} sets`, ex.reps && `${ex.reps} reps`, ex.weight && `${ex.weight} lbs`];
+  return metrics.filter(Boolean).join(" · ");
+}
